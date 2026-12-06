@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USAID, by the Numbers · Show the Receipts</title>
+<meta name="description" content="Where USAID cuts landed, country by country; DOGE's hidden USAID contracts, matched; and awards that were terminated, then funded again.">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="../assets/dash.js"></script>
+<script>
+  dash.sources({
+    usaid_awards: { url: '../data/clean/usaid_awards_geo.json', format: 'json' },
+    world: { url: '../data/clean/world_110m.json', format: 'json' },
+    departures: { url: '../data/clean/opm_departures_2015_2026.csv', format: 'csv' },
+    headcount: { url: '../data/clean/opm_headcount_2015_2026.csv', format: 'csv' },
+    hires: { url: '../data/clean/opm_hires_2015_2026.csv', format: 'csv' },
+    doge_grants: { url: '../data/clean/doge_grants_2026-12-06.csv', format: 'csv' },
+    doge_contracts: { url: '../data/clean/doge_contracts_2026-12-06.csv', format: 'csv' },
+    usaid_matched: { url: '../data/clean/usaid_matched.json', format: 'json' },
+    usaid_after: { url: '../data/clean/usaid_after.json', format: 'json' }
+  });
+</script>
+</head>
+<body>
+<div class="str-wrap">
+<header class="str-bar"><a class="str-brand" href="../">Show the Receipts</a><nav><a href="../">Home</a><a href="../workforce/">Workforce</a><a href="../usaid/" aria-current="page">USAID</a><a href="https://github.com/show-the-receipts/federal-cuts">GitHub</a></nav></header>
+<style>
+.ud { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.ud-hero { background: linear-gradient(120deg, #00A6A6 0%, #3A86FF 45%, #7B2CBF 75%, #C2185B 100%); color: #fff; border-radius: var(--cds-radius); padding: var(--cds-pad-xl); }
+.ud-kicker { margin: 0 0 6px; font-size: var(--cds-font-size-caption); letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+.ud-hero h1 { margin: 0 0 10px; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.8rem, 4.8vw, 2.8rem); line-height: 1.1; }
+.ud-take { margin: 0; font-size: var(--cds-font-size-heading); line-height: 1.45; max-width: 64ch; }
+.ud-take b { font-variant-numeric: tabular-nums; }
+.ud-nav { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ud-nav a { color: #fff; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px; text-decoration: none; }
+.fw-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); }
+.fw-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-top: 6px solid var(--c, #C2185B); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: 4px; }
+.fw-card h3 { margin: 0; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+.fw-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.7rem, 3.5vw, 2.3rem); line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--c, #C2185B); }
+.fw-sub { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.45; }
+.fw-sub b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.fw-section { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.fw-section h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.ud-part { margin: var(--cds-gap-md) 0 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.4rem, 3.2vw, 1.9rem); }
+.fw-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.5; }
+.fw-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; justify-content: space-between; }
+.fw-chart { position: relative; width: 100%; min-height: 240px; }
+.fw-chart svg { display: block; width: 100%; overflow: visible; }
+.fw-chart .tick text, .fw-chart .fw-lbl { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.fw-chart .domain { stroke: var(--cds-chart-axis); }
+.fw-chart .tick line { stroke: var(--cds-chart-grid); }
+.fw-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: 6px 9px; font-size: var(--cds-font-size-caption); line-height: 1.4; white-space: nowrap; z-index: 2; color: var(--color-fg); }
+.fw-tip b { font-variant-numeric: tabular-nums; }
+.fw-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fw-legend li { display: flex; align-items: center; gap: 6px; }
+.fw-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.r-africa { background: #FF8A00; } .r-asia { background: #C2185B; } .r-eur { background: #3A86FF; } .r-lac { background: #00A6A6; } .r-mena { background: #7B2CBF; } .r-global { background: #9AA0A6; }
+.k-rif { background: #E5175F; } .k-drp { background: #7B2CBF; } .k-other { background: #9AA0A6; } .k-hc { background: #C2185B; }
+.k-doge { background: rgba(255,195,0,.35); border: 1px dashed #E0A800; } .k-grant { background: #FF8A00; } .k-contract { background: #3A86FF; }
+.ud-scale { height: 10px; width: 180px; border-radius: 5px; background: linear-gradient(90deg, #FFE8C2, #FFB347, #F57C00, #E5175F, #7B2CBF); display: inline-block; }
+.ud-panel { border-left: 8px solid #3A86FF; }
+.ud-panel-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: baseline; justify-content: space-between; }
+.ud-panel-name { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.5rem, 3.5vw, 2rem); color: #3A86FF; }
+.ud-minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-sm); }
+.ud-mini { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); }
+.ud-mini-l { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ud-mini-v { font-family: var(--font-anthropic-serif); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.fw-tablewrap { overflow-x: auto; }
+.fw-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.fw-table th, .fw-table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; vertical-align: top; }
+.fw-table th:first-child, .fw-table td:first-child { text-align: left; }
+.fw-table thead th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); vertical-align: bottom; }
+.fw-wrap { white-space: normal !important; min-width: 160px; max-width: 360px; text-align: left !important; }
+.ud-details > summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: #3A86FF; padding: 4px 0; }
+.fw-flag { border-left: 6px solid #FF8A00; }
+.fw-flag ul, .ud-about ul { margin: 0; padding-left: 18px; font-size: var(--cds-font-size-caption); line-height: 1.55; color: var(--color-fg-muted); }
+.fw-flag b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.fw-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 3px solid #3A86FF; display: flex; flex-direction: column; gap: 10px; font-size: var(--cds-font-size-caption); line-height: 1.5; }
+.fw-timeline b { display: block; color: #3A86FF; }
+.ud-about { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.55; }
+.ud-about summary { cursor: pointer; color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+</style>
+<div class="ud">
+  <header class="ud-hero" id="top">
+    <p class="ud-kicker">Deep dive · U.S. Agency for International Development</p>
+    <h1>USAID, by the Numbers</h1>
+    <p class="ud-take">USAID's own March 2025 list to Congress marked <b data-draw="h-term" data-source="ud_headline" data-field="terminated_n" data-row="0">—</b> of its <b data-draw="h-awards" data-source="ud_headline" data-field="awards_n" data-row="0">—</b> awards as terminated (<b data-draw="h-pct" data-source="ud_headline" data-field="pct_terminated" data-row="0">—</b>%), cancelling $<b data-draw="h-cut" data-source="ud_headline" data-field="cut_bn" data-row="0">—</b> billion that had not yet been committed. The cuts reached programs in <b data-draw="h-countries" data-source="ud_headline" data-field="countries_n" data-row="0">—</b> countries.</p>
+    <nav class="ud-nav"><a href="#where">Where</a><a href="#country-panel">Pick a country</a><a href="#people">People</a><a href="#contracts">Hidden contracts</a><a href="#funded-again">Funded again</a><a href="#courts">Courts</a></nav>
+  </header>
+
+  <div class="fw-cards" id="headline">
+    <div class="fw-card" id="card-countries" style="--c:#FF8A00">
+      <h3>Countries hit</h3>
+      <div class="fw-big dash-skeleton" data-draw="k-countries" data-source="ud_headline" data-field="countries_n" data-row="0"></div>
+      <p class="fw-sub">Countries with at least one terminated USAID award, on the list USAID sent Congress in March 2025.</p>
+    </div>
+    <div class="fw-card" id="card-cut" style="--c:#C2185B">
+      <h3>Funding cancelled</h3>
+      <div class="fw-big">$<span class="dash-skeleton" data-draw="k-cut" data-source="ud_headline" data-field="cut_bn" data-row="0"></span>B</div>
+      <p class="fw-sub">Not yet committed on terminated awards. $<b data-draw="k-global" data-source="ud_headline" data-field="global_cut_bn" data-row="0">—</b> billion of it was in global or multi-country programs with no single country.</p>
+    </div>
+    <div class="fw-card" id="card-staff" style="--c:#7B2CBF">
+      <h3>USAID staff</h3>
+      <div class="fw-big dash-skeleton" data-draw="k-staff26" data-source="usaid_kpis" data-field="staff_oct2026" data-row="0"></div>
+      <p class="fw-sub">Federal employees in October 2026, down from <b data-draw="k-staff25" data-source="usaid_kpis" data-field="staff_jan2025" data-row="0">—</b> in January 2025.</p>
+    </div>
+    <div class="fw-card" id="card-after" style="--c:#00A6A6">
+      <h3>Cut, then funded again</h3>
+      <div class="fw-big dash-skeleton" data-draw="k-after" data-source="usaid_match_kpis" data-field="after_n" data-row="0"></div>
+      <p class="fw-sub">Awards DOGE lists as terminated that later received $<b data-draw="k-aftermoney" data-source="usaid_match_kpis" data-field="after_money_m" data-row="0">—</b> million in new funding.</p>
+    </div>
+  </div>
+
+  <h2 class="ud-part" id="where">Where the cuts landed</h2>
+
+  <section class="fw-section" id="map-section">
+    <h2>Funding cancelled, by country</h2>
+    <ul class="fw-legend"><li>Less</li><li><span class="ud-scale"></span></li><li>More</li><li>· Gray: no awards on the list · Click a country for details</li></ul>
+    <div class="fw-chart" data-draw="map" data-source="country_summary world" style="min-height:160px"></div>
+    <p class="fw-note">"Funding cancelled" is each terminated award's total estimated cost minus what was already obligated, as USAID reported it to Congress. Countries come from the USAID mission that managed the award, or, for awards run from Washington, from USAspending's place of performance or a country named in the award's description.</p>
+  </section>
+
+  <section class="fw-section" id="countries-section">
+    <h2>The 20 countries with the most funding cancelled</h2>
+    <ul class="fw-legend">
+      <li><span class="fw-sw r-africa"></span>Africa</li>
+      <li><span class="fw-sw r-asia"></span>Asia</li>
+      <li><span class="fw-sw r-eur"></span>Europe &amp; Eurasia</li>
+      <li><span class="fw-sw r-lac"></span>Latin America &amp; Caribbean</li>
+      <li><span class="fw-sw r-mena"></span>Middle East &amp; North Africa</li>
+      <li><span class="fw-sw r-global"></span>Global / not stated</li>
+    </ul>
+    <div class="fw-chart" data-draw="country-bars" data-source="country_summary" style="min-height:500px"></div>
+  </section>
+
+  <section class="fw-section" id="regions-section">
+    <h2>By region</h2>
+    <div class="fw-chart" data-draw="region-bars" data-source="region_summary" style="min-height:200px"></div>
+  </section>
+
+  <section class="fw-section ud-panel" id="country-panel">
+    <div class="ud-panel-head">
+      <div class="ud-panel-name" data-draw="c-name">—</div>
+      <select class="dash-select" data-draw="c-select" aria-label="Country" data-source="country_summary"></select>
+    </div>
+    <div class="ud-minis" data-draw="c-kpis" data-source="country_summary ud_headline"></div>
+    <h2 id="c-themes-title">What the terminated awards paid for</h2>
+    <div class="fw-chart" data-draw="c-themes" data-source="theme_by_country" style="min-height:200px"></div>
+    <p class="fw-note">Grouped by keywords in each award's description, so the grouping is approximate. An award can fall under several themes or none.</p>
+    <details class="ud-details" id="c-top-details">
+      <summary>Show the 10 largest terminated awards</summary>
+      <div class="fw-tablewrap">
+        <table class="fw-table" data-source="country_top_awards" data-row-key="key">
+          <thead><tr>
+            <th data-field="rank">#</th>
+            <th data-field="recipient">Recipient</th>
+            <th data-field="description">Program</th>
+            <th data-field="place">Country</th>
+            <th data-field="unobligated">Funding cancelled ($)</th>
+          </tr></thead>
+          <tbody data-draw="c-top"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <h2 class="ud-part" id="people">The people</h2>
+
+  <section class="fw-section" id="usaid-staff-chart">
+    <h2>USAID staff and departures, month by month</h2>
+    <ul class="fw-legend">
+      <li><span class="fw-sw k-hc"></span>Employees</li>
+      <li><span class="fw-sw k-rif"></span>Layoffs</li>
+      <li><span class="fw-sw k-drp"></span>Deferred resignations</li>
+      <li><span class="fw-sw k-other"></span>Other departures</li>
+      <li><span class="fw-sw k-doge"></span>DOGE active</li>
+    </ul>
+    <div class="fw-chart" data-draw="usaid-staff" data-source="usaid_staff" style="min-height:380px"></div>
+    <p class="fw-sub"><b data-draw="u-rif" data-source="usaid_kpis" data-field="rif" data-row="0">—</b> USAID employees were laid off through reductions in force since January 2025, <b data-draw="u-rifshare" data-source="usaid_kpis" data-field="rif_share_pct" data-row="0">—</b>% of all federal layoffs in that time. USAID hired <b data-draw="u-hires" data-source="usaid_kpis" data-field="hires_since2025" data-row="0">—</b> people from January 2025 to October 2026, against <b data-draw="u-hires24" data-source="usaid_kpis" data-field="hires_2024" data-row="0">—</b> in 2024 alone.</p>
+    <p class="fw-note">OPM (Office of Personnel Management) counts USAID's direct-hire federal employees only. The contractors who carried out much of USAID's work don't appear here.</p>
+  </section>
+
+  <h2 class="ud-part" id="contracts">DOGE's hidden contracts</h2>
+
+  <section class="fw-section" id="usaid-hidden">
+    <p class="fw-note">The DOGE (Department of Government Efficiency) Wall of Receipts withholds the contract number, vendor and description for every USAID contract. Their dollar amounts match USAID's list to Congress, usually to the cent, which recovers most of them.</p>
+    <div class="fw-cards">
+      <div class="fw-card" id="card-matched" style="--c:#3A86FF">
+        <h3>Hidden contracts identified</h3>
+        <div class="fw-big dash-skeleton" data-draw="m-matched" data-source="usaid_match_kpis" data-field="matched_n" data-row="0"></div>
+        <p class="fw-sub">of <b data-draw="m-total" data-source="usaid_match_kpis" data-field="total_n" data-row="0">—</b>; <b data-draw="m-strong" data-source="usaid_match_kpis" data-field="strong_n" data-row="0">—</b> strong matches, covering $<b data-draw="m-savm" data-source="usaid_match_kpis" data-field="savings_matched_bn" data-row="0">—</b> billion of the $<b data-draw="m-savt" data-source="usaid_match_kpis" data-field="savings_total_bn" data-row="0">—</b> billion DOGE claims.</p>
+      </div>
+      <div class="fw-card" id="card-psc" style="--c:#9AA0A6">
+        <h3>Contracts with individuals</h3>
+        <div class="fw-big dash-skeleton" data-draw="m-psc" data-source="usaid_match_kpis" data-field="psc_n" data-row="0"></div>
+        <p class="fw-sub">Personal services contracts with individual people. USAspending withholds their names too, so privacy may explain part of the redaction, but not the companies below.</p>
+      </div>
+    </div>
+    <h2 id="vendors-title">Who the hidden contracts went to, by DOGE-claimed savings</h2>
+    <div class="fw-chart" data-draw="usaid-vendors" data-source="usaid_vendors" style="min-height:400px"></div>
+  </section>
+
+  <section class="fw-section fw-flag" id="funded-again">
+    <h2>Still funded after DOGE said they ended</h2>
+    <p class="fw-sub"><b data-draw="a-contracts" data-source="usaid_match_kpis" data-field="after_contracts_n" data-row="0">—</b> contracts and <b data-draw="a-grants" data-source="usaid_match_kpis" data-field="after_grants_n" data-row="0">—</b> grants received $<b data-draw="a-money" data-source="usaid_match_kpis" data-field="after_money_m" data-row="0">—</b> million in new funding after the date DOGE lists them as terminated. DOGE still counts $<b data-draw="a-claimed" data-source="usaid_match_kpis" data-field="after_claimed_m" data-row="0">—</b> million in savings from them. For <b data-draw="a-noterm" data-source="usaid_match_kpis" data-field="after_no_term_n" data-row="0">—</b> of them, USAspending records no termination at all.</p>
+    <div class="fw-tablewrap">
+      <table class="fw-table" data-source="usaid_after" data-row-key="piid">
+        <thead><tr>
+          <th data-field="piid">Award</th>
+          <th data-field="type">Type</th>
+          <th data-field="vendor">Recipient</th>
+          <th data-field="program">Program</th>
+          <th data-field="doge_claimed_savings">DOGE-claimed savings ($)</th>
+          <th data-field="new_money">New money since ($)</th>
+          <th data-field="last_funded">Last funded</th>
+          <th data-field="termination_recorded">Termination in USAspending?</th>
+        </tr></thead>
+        <tbody data-draw="usaid-after"></tbody>
+      </table>
+    </div>
+    <p class="fw-note">Contracts are checked through December 2, 2026 and grants through September 30, 2026. The largest are FHI 360's infectious disease detection project (STRIDES) and PATH's malaria project (REACH). PATH's funding records cite an approval memo "by DFA" dated June 25, 2025, likely the State Department's Director of Foreign Assistance. Small payments on personal services contracts are likely final pay, not a restart.</p>
+  </section>
+
+  <section class="fw-section" id="doge-timing">
+    <h2>When DOGE says USAID's grants and contracts ended</h2>
+    <ul class="fw-legend"><li><span class="fw-sw k-grant"></span>Grants</li><li><span class="fw-sw k-contract"></span>Contracts</li></ul>
+    <div class="fw-chart" data-draw="usaid-awards" data-source="usaid_awards_month" style="min-height:260px"></div>
+  </section>
+
+  <section class="fw-section" id="top-grants">
+    <h2>The 20 largest terminated USAID grants, by DOGE-claimed savings</h2>
+    <div class="fw-tablewrap">
+      <table class="fw-table" data-source="usaid_top" data-row-key="rank">
+        <thead><tr>
+          <th data-field="rank">#</th>
+          <th data-field="date">Date</th>
+          <th data-field="recipient">Recipient</th>
+          <th data-field="description">DOGE's description</th>
+          <th data-field="value">Original value ($)</th>
+          <th data-field="savings">Claimed savings ($)</th>
+          <th data-field="link">Record</th>
+        </tr></thead>
+        <tbody data-draw="usaid-top"></tbody>
+      </table>
+    </div>
+    <p class="fw-note">One listing doesn't add up: DOGE claims $372.5 million in savings from a grant to the World Bank's Global Partnership for Education fund, but the description DOGE lists for it says the action provides $20 million.</p>
+  </section>
+
+  <section class="fw-section" id="courts">
+    <h2>In the courts</h2>
+    <ul class="fw-timeline">
+      <li><b>Feb 13, 2025</b> A federal judge in Washington, D.C. temporarily blocks the foreign aid freeze and stop-work orders (AIDS Vaccine Advocacy Coalition v. Department of State; Global Health Council v. Trump).</li>
+      <li><b>Feb 26, 2025</b> In a court filing, the administration says it has terminated about 5,800 USAID awards and kept about 500.</li>
+      <li><b>Mar 2025</b> The Supreme Court declines to block a lower-court order to pay for work already done. The district court issues a preliminary injunction.</li>
+      <li><b>Jul 1, 2025</b> The State Department takes over USAID's remaining programs.</li>
+      <li><b>2025</b> A federal appeals court rules that only the comptroller general can sue over impounded funds. The Supreme Court, on an interim basis, lets the administration cancel about $4 billion in expiring foreign aid.</li>
+      <li><b>Jan 5, 2026</b> Plaintiffs file an amended complaint; the administration moves to dismiss.</li>
+      <li><b>Feb 2026</b> Foreign Policy reports that no terminated awards had been reinstated through the courts.</li>
+      <li><b>Mar 17, 2026</b> Eight aid organizations sue for damages in the Court of Federal Claims (HIAS v. United States).</li>
+    </ul>
+    <p class="fw-note">Compiled from court records and reporting (CourtListener, Devex, Foreign Policy, Democracy Docket, Civil Rights Litigation Clearinghouse), December 2026.</p>
+  </section>
+
+  <details class="ud-about" id="about">
+    <summary>About this data: sources and caveats</summary>
+    <ul>
+      <li><b>USAID's award list to Congress</b> (March 2025; obtained and published by Politico): 898 active and 5,341 terminated awards. 6,237 rows were extracted from the PDF, so 2 terminated awards are missing here. The list itself has some duplicates and conflicts, such as awards listed as both active and terminated.</li>
+      <li><b>Countries:</b> the managing USAID mission for 3,353 awards. For awards run from Washington or a regional mission, USAspending's place of performance (when it is an aid-recipient country, not a Geneva or Rome headquarters) or a country named in the description. Wealthy countries named as a place of performance are usually logistics hubs or headquarters (Dubai warehouses, Geneva), so they are never assigned. About 1,600 awards, mostly global programs such as Gavi and the World Health Organization, have no single country and are shown as "Global / not stated." A bare "Congo" in a description is read as DR Congo.</li>
+      <li><b>DOGE Wall of Receipts</b> (api.doge.gov, downloaded December 6, 2026): DOGE's own savings claims, not verified amounts. The Government Accountability Office could not verify how DOGE calculated 96% of its claimed grant savings (GAO-26-108615).</li>
+      <li><b>USAspending.gov:</b> USAID contract transactions October 2024 – December 2, 2026 and grant transactions October 2024 – September 30, 2026.</li>
+      <li><b>OPM Federal Workforce Data:</b> departures, headcount and hires, January 2015 – October 2026.</li>
+    </ul>
+  </details>
+</div>
+
+<footer class="str-foot">Show the Receipts: public records, made readable. Data: OPM Federal Workforce Data, USAspending.gov, the DOGE Wall of Receipts and USAID's March 2025 award list to Congress. Code and cleaned data: <a href="https://github.com/show-the-receipts/federal-cuts">github.com/show-the-receipts/federal-cuts</a>.</footer>
+</div>
+<script>
+/* USAID by the numbers: shared helpers, base calcs and the country views. */
+window.FW_NAMES = {
+  'U.S. AGENCY FOR INTERNATIONAL DEVELOPMENT': 'USAID',
+  'U.S. INTERNATIONAL DEVELOPMENT COOPERATION AGENCY': 'USAID'
+};
+window.UD_REGION_COLOR = {
+  'Africa': '#FF8A00', 'Asia': '#C2185B', 'Europe & Eurasia': '#3A86FF',
+  'Latin America & Caribbean': '#00A6A6', 'Middle East & North Africa': '#7B2CBF', 'Global / not stated': '#9AA0A6'
+};
+window.UD_THEMES = ['HIV/AIDS', 'Tuberculosis', 'Malaria', 'Polio & immunization', 'Maternal, child & reproductive health',
+  'Food, nutrition & farming', 'Humanitarian & emergency aid', 'Water & sanitation', 'Education',
+  'Democracy, rights & governance', 'Economic growth & trade', 'Climate, environment & energy'];
+window.UD_THEME_COLOR = {
+  'HIV/AIDS': '#C2185B', 'Tuberculosis': '#7B2CBF', 'Malaria': '#FF8A00', 'Polio & immunization': '#00A6A6',
+  'Maternal, child & reproductive health': '#E5175F', 'Food, nutrition & farming': '#8AC926', 'Humanitarian & emergency aid': '#3A86FF',
+  'Water & sanitation': '#0096C7', 'Education': '#FFC300', 'Democracy, rights & governance': '#5B1FA6',
+  'Economic growth & trade': '#F57C00', 'Climate, environment & energy': '#2E9E5B'
+};
+window.UD_c = '';
+
+/* ---------- helpers ---------- */
+window.FW_toDate = (m) => new Date(Date.UTC(Math.floor(m / 100), (m % 100) - 1, 1));
+window.FW_msg = (el, d) => {
+  el.replaceChildren();
+  const p = document.createElement('p');
+  p.className = 'fw-note';
+  p.textContent = d.status === 'error' ? 'This chart could not load its data.' : '—';
+  el.appendChild(p);
+};
+window.FW_tip = (el) => {
+  const t = document.createElement('div');
+  t.className = 'fw-tip';
+  t.hidden = true;
+  el.appendChild(t);
+  return t;
+};
+window.FW_placeTip = (el, tip, x, y) => {
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight, W = el.clientWidth;
+  let left = x + 12;
+  if (left + w > W) left = Math.max(0, x - w - 12);
+  tip.style.left = left + 'px';
+  tip.style.top = Math.max(0, y - h - 8) + 'px';
+};
+window.UD_tipLines = (tip, lines) => {
+  tip.replaceChildren();
+  lines.forEach((t, i) => { const e = document.createElement(i === 1 ? 'b' : 'div'); e.textContent = t; tip.appendChild(e); });
+};
+window.UD_select = (c) => {
+  window.UD_c = c || '';
+  ['c-select', 'c-name', 'c-kpis', 'c-themes', 'c-top', 'map', 'country-bars'].forEach((n) => dash.draw(n));
+};
+window.UD_money = (m) => (m >= 1000 ? '$' + d3.format(',.2f')(m / 1000) + 'B' : '$' + d3.format(',.1f')(m) + 'M');
+
+/* ---------- OPM base calcs (as on the main dashboard) ---------- */
+dash.calc('dep_kinds', {
+  title: 'Departures with department names and types',
+  description: 'Each OPM departure row with a department name and a departure type. Deferred resignation whenever the DRP indicator is Y; otherwise grouped from the separation type.',
+  inputs: ['departures'],
+  fn: (departures) => {
+    const kindOf = (type, drp) => {
+      if (drp === 'Y') return 'drp';
+      if (type.startsWith('REDUCTION IN FORCE')) return 'rif';
+      if (type === 'RETIREMENT - EARLY OUT') return 'early';
+      if (type.startsWith('RETIREMENT')) return 'retire';
+      if (type === 'QUIT') return 'quit';
+      if (type.startsWith('TERMINATION')) return 'ended';
+      if (type.startsWith('TRANSFER OUT')) return 'transfer';
+      return 'other';
+    };
+    return departures.map((r) => {
+      const month = +r.month;
+      return { department: window.FW_NAMES[r.department] || r.department, month, year: Math.floor(month / 100), kind: kindOf(r.separation_type, r.drp), employees: +r.employees };
+    });
+  }
+});
+
+dash.calc('hc_dept', {
+  title: 'Headcount by department and month',
+  description: 'Monthly headcount by department; USAID combined with the International Development Cooperation Agency.',
+  inputs: ['headcount'],
+  fn: (headcount) => {
+    const out = [];
+    for (const [department, byMonth] of d3.rollup(headcount, (v) => d3.sum(v, (r) => +r.employees), (r) => window.FW_NAMES[r.department] || r.department, (r) => +r.month))
+      for (const [month, employees] of byMonth) out.push({ department, month, employees });
+    return out.sort((a, b) => a.month - b.month);
+  }
+});
+
+/* ---------- country calcs (from USAID's March 2025 list to Congress) ---------- */
+dash.calc('ud_headline', {
+  title: 'USAID award list: headline',
+  description: 'Awards on USAID\'s March 2025 list to Congress: how many were terminated, the funding not yet committed on terminated awards, and how many countries had at least one terminated award.',
+  inputs: ['usaid_awards'],
+  fn: (usaid_awards) => {
+    const term = usaid_awards.filter((r) => r.status === 'terminated');
+    const countries = new Set(term.filter((r) => r.iso_n).map((r) => r.country));
+    return [{
+      awards_n: usaid_awards.length, terminated_n: term.length,
+      pct_terminated: Math.round(term.length / usaid_awards.length * 1000) / 10,
+      cut_bn: Math.round(d3.sum(term, (r) => r.unobligated) / 1e7) / 100,
+      countries_n: countries.size,
+      global_cut_bn: Math.round(d3.sum(term.filter((r) => !r.iso_n), (r) => r.unobligated) / 1e7) / 100
+    }];
+  }
+});
+
+dash.calc('country_summary', {
+  title: 'Terminated and active USAID awards by country',
+  description: 'For each country (or regional/global group): terminated and active awards on the March 2025 list, the share terminated, and the funding not yet committed on the terminated awards, in millions of dollars.',
+  inputs: ['usaid_awards'],
+  fn: (usaid_awards) => d3.rollups(usaid_awards, (v) => {
+    const term = v.filter((r) => r.status === 'terminated');
+    return {
+      region: v[0].region, iso_n: v[0].iso_n || '',
+      terminated: term.length, active: v.length - term.length,
+      pct_terminated: Math.round(term.length / v.length * 1000) / 10,
+      cut_m: Math.round(d3.sum(term, (r) => r.unobligated) / 1e5) / 10
+    };
+  }, (r) => r.country).map(([country, o]) => Object.assign({ country }, o)).sort((a, b) => b.cut_m - a.cut_m)
+});
+
+dash.calc('region_summary', {
+  title: 'Terminated USAID awards by region',
+  description: 'Terminated awards and the funding not yet committed on them, by region, in billions of dollars.',
+  inputs: ['usaid_awards'],
+  fn: (usaid_awards) => d3.rollups(usaid_awards.filter((r) => r.status === 'terminated'),
+    (v) => ({ terminated: v.length, cut_bn: Math.round(d3.sum(v, (r) => r.unobligated) / 1e7) / 100 }), (r) => r.region)
+    .map(([region, o]) => Object.assign({ region }, o)).sort((a, b) => b.cut_bn - a.cut_bn)
+});
+
+dash.calc('theme_by_country', {
+  title: 'What terminated awards paid for, by country',
+  description: 'Terminated awards by theme (keywords in each award\'s description on the March 2025 list), for every country and for all countries together. An award can fall under several themes or none.',
+  inputs: ['usaid_awards'],
+  fn: (usaid_awards) => {
+    const out = [];
+    const term = usaid_awards.filter((r) => r.status === 'terminated');
+    const add = (country, rows) => {
+      for (const theme of window.UD_THEMES) {
+        const hit = rows.filter((r) => (r.themes || '').split('; ').includes(theme));
+        if (hit.length) out.push({ key: country + '|' + theme, country, theme, awards: hit.length, cut_m: Math.round(d3.sum(hit, (r) => r.unobligated) / 1e5) / 10 });
+      }
+    };
+    add('All countries', term);
+    for (const [country, rows] of d3.group(term, (r) => r.country)) add(country, rows);
+    return out;
+  }
+});
+
+dash.calc('country_top_awards', {
+  title: 'Largest terminated awards by country',
+  description: 'The 10 terminated awards with the most funding not yet committed, for every country and for all countries together.',
+  inputs: ['usaid_awards'],
+  fn: (usaid_awards) => {
+    const term = usaid_awards.filter((r) => r.status === 'terminated').sort((a, b) => b.unobligated - a.unobligated);
+    const out = [];
+    const add = (country, rows) => rows.slice(0, 10).forEach((r, i) => out.push({
+      key: country + '|' + (i + 1), country, rank: i + 1, award_id: r.award_id, recipient: r.recipient,
+      description: r.description, place: r.country, unobligated: r.unobligated, total_estimated_cost: r.total_estimated_cost }));
+    add('All countries', term);
+    for (const [country, rows] of d3.group(term, (r) => r.country)) add(country, rows);
+    return out;
+  }
+});
+
+/* ---------- headline numbers ---------- */
+(function () {
+  const fmt = d3.format(','), one = d3.format('.1f'), two = d3.format('.2f');
+  const kpi = (name, src, field, f) => dash.draw(name, (el) => {
+    const k = dash.data(src);
+    if (k.status === 'loading') { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton');
+    const row = k.status === 'ok' && k.data && k.data[0];
+    el.textContent = row && row[field] !== undefined && row[field] !== null ? f(row[field]) : '—';
+  });
+  kpi('h-term', 'ud_headline', 'terminated_n', fmt);
+  kpi('h-awards', 'ud_headline', 'awards_n', fmt);
+  kpi('h-pct', 'ud_headline', 'pct_terminated', one);
+  kpi('h-cut', 'ud_headline', 'cut_bn', two);
+  kpi('h-countries', 'ud_headline', 'countries_n', fmt);
+  kpi('k-countries', 'ud_headline', 'countries_n', fmt);
+  kpi('k-cut', 'ud_headline', 'cut_bn', two);
+  kpi('k-global', 'ud_headline', 'global_cut_bn', two);
+  kpi('k-staff25', 'usaid_kpis', 'staff_jan2025', fmt);
+  kpi('k-staff26', 'usaid_kpis', 'staff_oct2026', fmt);
+  kpi('k-after', 'usaid_match_kpis', 'after_n', fmt);
+  kpi('k-aftermoney', 'usaid_match_kpis', 'after_money_m', one);
+})();
+
+/* ---------- world map ---------- */
+dash.draw('map', (el) => {
+  const w = dash.data('world'), s = dash.data('country_summary');
+  if (w.status !== 'ok' || s.status !== 'ok') { window.FW_msg(el, w.status !== 'ok' ? w : s); return; }
+  let geo = w.data;
+  if (typeof geo === 'string') geo = JSON.parse(geo);
+  const features = (geo.features || geo).filter((f) => f.id !== '010');
+  el.replaceChildren();
+  const byIso = new Map(s.data.filter((r) => r.iso_n).map((r) => [String(r.iso_n).padStart(3, '0'), r]));
+  const W = Math.max(280, el.clientWidth);
+  const proj = d3.geoNaturalEarth1().fitWidth(W, { type: 'FeatureCollection', features });
+  const path = d3.geoPath(proj);
+  const [[, y0], [, y1]] = path.bounds({ type: 'FeatureCollection', features });
+  const H = Math.ceil(y1 - y0) + 4;
+  proj.translate([proj.translate()[0], proj.translate()[1] - y0 + 2]);
+  const maxCut = d3.max(s.data.filter((r) => r.iso_n), (r) => r.cut_m) || 1;
+  const color = d3.scaleSequentialLog([1, maxCut], d3.interpolateRgbBasis(['#FFE8C2', '#FFB347', '#F57C00', '#E5175F', '#7B2CBF']));
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'World map shaded by the funding not yet committed on terminated USAID awards in each country');
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(',');
+  svg.append('g').selectAll('path').data(features).join('path')
+    .attr('d', path)
+    .style('fill', (f) => { const r = byIso.get(String(f.id)); return r && r.cut_m > 0 ? color(Math.max(1, r.cut_m)) : 'var(--color-border-line)'; })
+    .style('stroke', (f) => { const r = byIso.get(String(f.id)); return r && r.country === window.UD_c ? 'var(--color-fg)' : 'var(--color-panel)'; })
+    .style('stroke-width', (f) => { const r = byIso.get(String(f.id)); return r && r.country === window.UD_c ? 2 : 0.6; })
+    .style('cursor', (f) => (byIso.get(String(f.id)) ? 'pointer' : 'default'))
+    .on('pointermove', (ev, f) => {
+      const r = byIso.get(String(f.id));
+      const scale = el.clientWidth / W;
+      if (!r) { window.UD_tipLines(tip, [f.properties.name, 'No USAID awards on the list']); }
+      else window.UD_tipLines(tip, [r.country, window.UD_money(r.cut_m) + ' cancelled', fmt(r.terminated) + ' terminated · ' + fmt(r.active) + ' kept (' + r.pct_terminated + '% terminated)', 'Click for details']);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; })
+    .on('click', (ev, f) => {
+      const r = byIso.get(String(f.id));
+      if (r) { window.UD_select(r.country === window.UD_c ? '' : r.country); const p = document.getElementById('country-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+});
+
+/* ---------- top countries ---------- */
+dash.draw('country-bars', (el) => {
+  const d = dash.data('country_summary');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const rows = d.data.filter((r) => r.iso_n).slice(0, 20);
+  const W = Math.max(280, el.clientWidth), rowH = 24;
+  const svg = d3.select(el).append('svg');
+  const probe = svg.append('g');
+  let labelW = 0;
+  rows.forEach((r) => { const t = probe.append('text').attr('class', 'fw-lbl').text(r.country); labelW = Math.max(labelW, t.node().getComputedTextLength()); });
+  probe.remove();
+  const m = { t: 4, r: 70, b: 4, l: labelW + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'The 20 countries with the most USAID funding cancelled, colored by region');
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cut_m)]).range([m.l, Math.max(m.l + 20, W - m.r)]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.country)).range([m.t, H - m.b]).padding(0.2);
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(',');
+  const g = svg.append('g').selectAll('g').data(rows).join('g').style('cursor', 'pointer')
+    .on('click', (ev, r) => { window.UD_select(r.country === window.UD_c ? '' : r.country); const p = document.getElementById('country-panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  g.append('text').attr('class', 'fw-lbl').attr('x', m.l - 6).attr('y', (r) => y(r.country) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .style('font-weight', (r) => (r.country === window.UD_c ? '700' : null)).text((r) => r.country);
+  g.append('rect').attr('x', m.l).attr('y', (r) => y(r.country)).attr('height', y.bandwidth()).attr('rx', 3)
+    .attr('width', (r) => Math.max(1, x(r.cut_m) - m.l)).style('fill', (r) => window.UD_REGION_COLOR[r.region] || '#9AA0A6')
+    .style('opacity', (r) => (!window.UD_c || r.country === window.UD_c ? 1 : 0.45))
+    .on('pointermove', (ev, r) => {
+      const scale = el.clientWidth / W;
+      window.UD_tipLines(tip, [r.country + ' · ' + r.region, window.UD_money(r.cut_m) + ' cancelled', fmt(r.terminated) + ' terminated · ' + fmt(r.active) + ' kept']);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  g.append('text').attr('class', 'fw-lbl').style('pointer-events', 'none').attr('x', (r) => x(r.cut_m) + 6)
+    .attr('y', (r) => y(r.country) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => window.UD_money(r.cut_m));
+});
+
+/* ---------- regions ---------- */
+dash.draw('region-bars', (el) => {
+  const d = dash.data('region_summary');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const rows = d.data;
+  const W = Math.max(280, el.clientWidth), rowH = 30;
+  const svg = d3.select(el).append('svg');
+  const probe = svg.append('g');
+  let labelW = 0;
+  rows.forEach((r) => { const t = probe.append('text').attr('class', 'fw-lbl').text(r.region); labelW = Math.max(labelW, t.node().getComputedTextLength()); });
+  probe.remove();
+  const m = { t: 4, r: 150, b: 4, l: labelW + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'USAID funding cancelled by region, in billions of dollars');
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cut_bn)]).range([m.l, Math.max(m.l + 20, W - m.r)]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.region)).range([m.t, H - m.b]).padding(0.2);
+  const fmt = d3.format(','), two = d3.format('.2f');
+  const g = svg.append('g').selectAll('g').data(rows).join('g');
+  g.append('text').attr('class', 'fw-lbl').attr('x', m.l - 6).attr('y', (r) => y(r.region) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.region);
+  g.append('rect').attr('x', m.l).attr('y', (r) => y(r.region)).attr('height', y.bandwidth()).attr('rx', 3)
+    .attr('width', (r) => Math.max(1, x(r.cut_bn) - m.l)).style('fill', (r) => window.UD_REGION_COLOR[r.region] || '#9AA0A6');
+  g.append('text').attr('class', 'fw-lbl').attr('x', (r) => x(r.cut_bn) + 6).attr('y', (r) => y(r.region) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .text((r) => '$' + two(r.cut_bn) + 'B · ' + fmt(r.terminated) + ' awards');
+});
+
+/* ---------- country panel ---------- */
+dash.draw('c-select', (sel) => {
+  const d = dash.data('country_summary');
+  const names = d.status === 'ok' ? d.data.map((r) => r.country).sort((a, b) => {
+    const ga = /^(Global|Regional)/.test(a), gb = /^(Global|Regional)/.test(b);
+    return ga === gb ? a.localeCompare(b) : (ga ? 1 : -1);
+  }) : [];
+  sel.replaceChildren(new Option('All countries', ''), ...names.map((n) => new Option(n, n)));
+  sel.value = names.includes(window.UD_c) ? window.UD_c : '';
+  sel.onchange = () => window.UD_select(sel.value);
+});
+
+dash.draw('c-name', (el) => { el.textContent = window.UD_c || 'All countries'; });
+
+dash.draw('c-kpis', (el) => {
+  const c = window.UD_c;
+  const src = c ? dash.data('country_summary') : dash.data('ud_headline');
+  el.replaceChildren();
+  if (src.status !== 'ok') { el.textContent = '—'; return; }
+  const fmt = d3.format(','), one = d3.format('.1f');
+  let row, items;
+  if (c) {
+    row = src.data.find((r) => r.country === c);
+    if (!row) { el.textContent = '—'; return; }
+    items = [['Funding cancelled ($M)', '$' + d3.format(',.1f')(row.cut_m) + 'M', 'cut_m'], ['Awards terminated', fmt(row.terminated), 'terminated'],
+      ['Awards kept', fmt(row.active), 'active'], ['Share terminated', one(row.pct_terminated) + '%', 'pct_terminated']];
+  } else {
+    row = src.data[0];
+    items = [['Funding cancelled ($B)', '$' + d3.format('.2f')(row.cut_bn) + 'B', 'cut_bn'], ['Awards terminated', fmt(row.terminated_n), 'terminated_n'],
+      ['Awards kept', fmt(row.awards_n - row.terminated_n), null], ['Share terminated', one(row.pct_terminated) + '%', 'pct_terminated']];
+  }
+  for (const [label, val, field] of items) {
+    const box = document.createElement('div'); box.className = 'ud-mini';
+    const l = document.createElement('div'); l.className = 'ud-mini-l'; l.textContent = label;
+    const v = document.createElement('div'); v.className = 'ud-mini-v'; v.textContent = val;
+    if (field) {
+      v.dataset.source = c ? 'country_summary' : 'ud_headline';
+      v.dataset.field = field;
+      if (c) v.dataset.where = 'country=' + encodeURIComponent(c); else v.dataset.row = '0';
+    }
+    box.append(l, v); el.appendChild(box);
+  }
+});
+
+dash.draw('c-themes', (el) => {
+  const d = dash.data('theme_by_country');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const key = window.UD_c || 'All countries';
+  const rows = d.data.filter((r) => r.country === key).sort((a, b) => b.cut_m - a.cut_m);
+  if (!rows.length) {
+    const p = document.createElement('p'); p.className = 'fw-note';
+    p.textContent = 'None of the terminated awards here mention these themes in their descriptions.';
+    el.appendChild(p); return;
+  }
+  const W = Math.max(280, el.clientWidth), rowH = 28;
+  const svg = d3.select(el).append('svg');
+  const probe = svg.append('g');
+  let labelW = 0;
+  rows.forEach((r) => { const t = probe.append('text').attr('class', 'fw-lbl').text(r.theme); labelW = Math.max(labelW, t.node().getComputedTextLength()); });
+  probe.remove();
+  labelW = Math.min(labelW, W * 0.42);
+  const m = { t: 4, r: 140, b: 4, l: labelW + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Funding cancelled on terminated USAID awards by theme for ' + key);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cut_m) || 1]).range([m.l, Math.max(m.l + 20, W - m.r)]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.theme)).range([m.t, H - m.b]).padding(0.22);
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(',');
+  const g = svg.append('g').selectAll('g').data(rows).join('g');
+  g.append('text').attr('class', 'fw-lbl').attr('x', m.l - 6).attr('y', (r) => y(r.theme) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.theme);
+  g.append('rect').attr('x', m.l).attr('y', (r) => y(r.theme)).attr('height', y.bandwidth()).attr('rx', 3)
+    .attr('width', (r) => Math.max(1, x(r.cut_m) - m.l)).style('fill', (r) => window.UD_THEME_COLOR[r.theme])
+    .on('pointermove', (ev, r) => {
+      const scale = el.clientWidth / W;
+      window.UD_tipLines(tip, [r.theme + ' · ' + key, window.UD_money(r.cut_m) + ' cancelled', fmt(r.awards) + ' terminated awards']);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  g.append('text').attr('class', 'fw-lbl').style('pointer-events', 'none').attr('x', (r) => x(r.cut_m) + 6)
+    .attr('y', (r) => y(r.theme) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => window.UD_money(r.cut_m) + ' · ' + fmt(r.awards) + ' awards');
+});
+
+dash.draw('c-top', (tb) => {
+  const d = dash.data('country_top_awards');
+  tb.replaceChildren();
+  if (d.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 5;
+    td.textContent = d.status === 'error' ? 'This table could not load its data.' : '—';
+    tr.appendChild(td); tb.appendChild(tr); return;
+  }
+  const key = window.UD_c || 'All countries';
+  const fmt = d3.format(',');
+  for (const r of d.data.filter((x) => x.country === key)) {
+    const tr = document.createElement('tr');
+    tr.dataset.key = r.key;
+    [String(r.rank), r.recipient, r.description, r.place, fmt(Math.round(r.unobligated))].forEach((t, i) => {
+      const td = document.createElement('td'); td.textContent = t;
+      if (i === 1 || i === 2) td.className = 'fw-wrap';
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  }
+});
+
+</script>
+<script>
+/* USAID deep dive: calcs and drawings. Loaded after index.html's main script. */
+
+dash.calc('usaid_staff', {
+  title: 'USAID staff, departures and hires by month',
+  description: 'USAID headcount, departures (layoffs, deferred resignations, everything else) and new hires for each month from January 2024 to October 2026.',
+  inputs: ['hc_dept', 'dep_kinds', 'hires'],
+  fn: (hc_dept, dep_kinds, hires) => {
+    const rows = new Map();
+    const row = (month) => {
+      if (!rows.has(month)) rows.set(month, { month, headcount: null, rif: 0, drp: 0, other: 0, hires: 0 });
+      return rows.get(month);
+    };
+    for (const r of hc_dept) if (r.department === 'USAID' && r.month >= 202401) row(r.month).headcount = r.employees;
+    for (const r of dep_kinds) if (r.department === 'USAID' && r.month >= 202401) {
+      const k = r.kind === 'rif' || r.kind === 'drp' ? r.kind : 'other';
+      row(r.month)[k] += r.employees;
+    }
+    for (const r of hires) if (window.FW_NAMES[r.department] === 'USAID' && +r.month >= 202401) row(+r.month).hires += +r.employees;
+    return Array.from(rows.values()).filter((r) => r.month <= 202610).sort((a, b) => a.month - b.month);
+  }
+});
+
+dash.calc('usaid_awards_month', {
+  title: 'USAID grants and contracts terminated, by month',
+  description: 'USAID grants (by date) and contracts (by deleted date) listed on the DOGE Wall of Receipts, counted by month, with DOGE-claimed savings.',
+  inputs: ['doge_grants', 'doge_contracts'],
+  fn: (doge_grants, doge_contracts) => {
+    const ym = (s) => { const p = String(s || '').split('/'); return p.length === 3 ? +(p[2] + p[0].padStart(2, '0')) : null; };
+    const rows = new Map();
+    for (let m = 202501; m <= 202509; m++) rows.set(m, { month: m, grants: 0, contracts: 0, grant_savings: 0, contract_savings: 0 });
+    const add = (month, kind, savings) => {
+      if (!month) return;
+      if (!rows.has(month)) rows.set(month, { month, grants: 0, contracts: 0, grant_savings: 0, contract_savings: 0 });
+      const r = rows.get(month);
+      r[kind + 's'] += 1;
+      r[kind + '_savings'] += +savings || 0;
+    };
+    for (const g of doge_grants) if (g.agency === 'USAID') add(ym(g.date), 'grant', g.savings);
+    for (const c of doge_contracts) if (c.agency === 'USAID') add(ym(c.deleted_date), 'contract', c.savings);
+    return Array.from(rows.values()).sort((a, b) => a.month - b.month);
+  }
+});
+
+dash.calc('usaid_themes', {
+  title: 'What the terminated USAID grants paid for',
+  description: 'Terminated USAID grants grouped by keywords in DOGE\'s description of each grant. A grant can match several themes, or none.',
+  inputs: ['doge_grants'],
+  fn: (doge_grants) => {
+    const themes = [
+      ['HIV/AIDS', /HIV|AIDS|PEPFAR/],
+      ['Tuberculosis', /TUBERCULOSIS|\bTB\b/],
+      ['Malaria', /MALARIA/],
+      ['Polio & immunization', /POLIO|IMMUNI|VACCIN/],
+      ['Maternal, child & reproductive health', /MATERNAL|CHILD HEALTH|NEWBORN|FAMILY PLANNING|REPRODUCTIVE/],
+      ['Food, nutrition & farming', /FOOD|NUTRITION|HUNGER|AGRICULT/],
+      ['Humanitarian & emergency aid', /HUMANITARIAN|EMERGENCY|REFUGEE|DISPLACED|RELIEF/],
+      ['Water & sanitation', /WATER|SANITATION|\bWASH\b/],
+      ['Education', /EDUCATION|LITERACY|SCHOOL/],
+      ['Democracy, rights & governance', /DEMOCRA|GOVERNANCE|ELECTION|CIVIL SOCIETY|RULE OF LAW|HUMAN RIGHTS|MEDIA/],
+      ['Economic growth & trade', /ECONOMIC|TRADE|MARKET|ENTERPRISE|PRIVATE SECTOR/],
+      ['Climate, environment & energy', /CLIMATE|ENVIRONMENT|ENERGY|BIODIVERS|FOREST/]
+    ];
+    const usaid = doge_grants.filter((g) => g.agency === 'USAID');
+    return themes.map(([theme, re]) => {
+      const hits = usaid.filter((g) => re.test(String(g.description || '').toUpperCase()));
+      return { theme, grants: hits.length, value_bn: Math.round(d3.sum(hits, (g) => +g.value || 0) / 1e7) / 100, savings_bn: Math.round(d3.sum(hits, (g) => +g.savings || 0) / 1e7) / 100 };
+    }).sort((a, b) => b.value_bn - a.value_bn);
+  }
+});
+
+dash.calc('usaid_top', {
+  title: 'Largest terminated USAID grants',
+  description: 'The 20 USAID grants with the largest DOGE-claimed savings, as DOGE lists them.',
+  inputs: ['doge_grants'],
+  fn: (doge_grants) => doge_grants
+    .filter((g) => g.agency === 'USAID')
+    .map((g) => ({ date: g.date, recipient: g.recipient, description: String(g.description || '').replace(/\s+/g, ' ').trim(), value: +g.value || 0, savings: +g.savings || 0, link: g.link || '' }))
+    .sort((a, b) => b.savings - a.savings)
+    .slice(0, 20)
+    .map((g, i) => Object.assign({ rank: i + 1 }, g))
+});
+
+dash.calc('usaid_kpis', {
+  title: 'USAID headline figures',
+  description: 'USAID staffing (OPM) and terminated grants and contracts (DOGE Wall of Receipts), with USAID\'s share of all federal layoffs and of all DOGE-claimed grant and contract savings.',
+  inputs: ['hc_dept', 'dep_kinds', 'hires', 'doge_grants', 'doge_contracts'],
+  fn: (hc_dept, dep_kinds, hires, doge_grants, doge_contracts) => {
+    const staff = (m) => (hc_dept.find((r) => r.department === 'USAID' && r.month === m) || {}).employees;
+    const since = dep_kinds.filter((r) => r.month >= 202501 && r.month <= 202610);
+    const rif = d3.sum(since.filter((r) => r.department === 'USAID' && r.kind === 'rif'), (r) => r.employees);
+    const rifAll = d3.sum(since.filter((r) => r.kind === 'rif'), (r) => r.employees);
+    const usaidHires = hires.filter((r) => window.FW_NAMES[r.department] === 'USAID');
+    const g = doge_grants.filter((r) => r.agency === 'USAID');
+    const c = doge_contracts.filter((r) => r.agency === 'USAID');
+    const awards = g.concat(c);
+    const sav = d3.sum(awards, (r) => +r.savings || 0);
+    const allSav = d3.sum(doge_grants, (r) => +r.savings || 0) + d3.sum(doge_contracts, (r) => +r.savings || 0);
+    const zero = awards.filter((r) => !(+r.savings > 0)).length;
+    return [{
+      staff_jan2025: staff(202501), staff_oct2026: staff(202610),
+      staff_drop_pct: Math.round((1 - staff(202610) / staff(202501)) * 1000) / 10,
+      rif, rif_share_pct: Math.round(rif / rifAll * 1000) / 10,
+      drp: d3.sum(since.filter((r) => r.department === 'USAID' && r.kind === 'drp'), (r) => r.employees),
+      hires_2024: d3.sum(usaidHires.filter((r) => Math.floor(+r.month / 100) === 2024), (r) => +r.employees),
+      hires_since2025: d3.sum(usaidHires.filter((r) => +r.month >= 202501), (r) => +r.employees),
+      grants_n: g.length, contracts_n: c.length, awards_n: awards.length,
+      value_bn: Math.round(d3.sum(awards, (r) => +r.value || 0) / 1e7) / 100,
+      savings_bn: Math.round(sav / 1e7) / 100,
+      share_pct: Math.round(sav / allSav * 1000) / 10,
+      zero_n: zero, zero_pct: Math.round(zero / awards.length * 1000) / 10,
+      contracts_redacted: c.filter((r) => r.vendor === 'Unavailable' && /Unavailable/.test(String(r.description || ''))).length
+    }];
+  }
+});
+
+/* ---------- headline numbers ---------- */
+(function () {
+  const fmt = d3.format(','), pct = d3.format('.1f'), bn = d3.format('.2f');
+  const kpi = (name, field, f) => dash.draw(name, (el) => {
+    const k = dash.data('usaid_kpis');
+    if (k.status === 'loading') { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton');
+    const row = k.status === 'ok' && k.data && k.data[0];
+    el.textContent = row && row[field] !== undefined && row[field] !== null ? f(row[field]) : '—';
+  });
+  kpi('u-jan25', 'staff_jan2025', fmt);
+  kpi('u-oct26', 'staff_oct2026', fmt);
+  kpi('u-awards', 'awards_n', fmt);
+  kpi('u-sav', 'savings_bn', bn);
+  kpi('u-share', 'share_pct', pct);
+  kpi('u-rif', 'rif', fmt);
+  kpi('u-rifshare', 'rif_share_pct', pct);
+  kpi('u-drp', 'drp', fmt);
+  kpi('u-hires', 'hires_since2025', fmt);
+  kpi('u-hires24', 'hires_2024', fmt);
+  kpi('u-awards2', 'awards_n', fmt);
+  kpi('u-grants', 'grants_n', fmt);
+  kpi('u-contracts', 'contracts_n', fmt);
+  kpi('u-value', 'value_bn', bn);
+  kpi('u-zeropct', 'zero_pct', pct);
+  kpi('u-zero', 'zero_n', fmt);
+  kpi('u-redacted', 'contracts_redacted', fmt);
+  kpi('u-contracts2', 'contracts_n', fmt);
+})();
+
+/* ---------- staff + departures, two panels ---------- */
+dash.draw('usaid-staff', (el) => {
+  const d = dash.data('usaid_staff');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const rows = d.data;
+  if (!rows.length) return;
+  const W = Math.max(280, el.clientWidth), H1 = 170, gap = 26, H2 = 150, H = H1 + gap + H2 + 24;
+  const m = { l: 46, r: 10, t: 18 };
+  const x = d3.scaleBand().domain(rows.map((r) => r.month)).range([m.l, W - m.r]).padding(0.18);
+  const cx = (mo) => x(mo) + x.bandwidth() / 2;
+  const yTop = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.headcount || 0)]).nice().range([m.t + H1 - 6, m.t]);
+  const top2 = m.t + H1 + gap;
+  const KEYS = ['rif', 'drp', 'other'], COL = { rif: '#E5175F', drp: '#7B2CBF', other: '#9AA0A6' }, LBL = { rif: 'Layoffs', drp: 'Deferred resignations', other: 'Other departures' };
+  const stack = d3.stack().keys(KEYS)(rows);
+  const yBot = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.rif + r.drp + r.other)]).nice().range([top2 + H2, top2]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'USAID headcount by month (top) and departures by month split into layoffs, deferred resignations and other departures (bottom), January 2024 to October 2026');
+  const i0 = rows.findIndex((r) => r.month >= 202501), i1 = rows.findIndex((r) => r.month >= 202607);
+  if (i0 >= 0) {
+    const xs = x(rows[i0].month), xe = i1 >= 0 ? x(rows[i1].month) : W - m.r;
+    svg.append('rect').attr('x', xs).attr('y', m.t).attr('width', Math.max(0, xe - xs)).attr('height', top2 + H2 - m.t).style('fill', 'rgba(255,195,0,.22)');
+    svg.append('text').attr('class', 'fw-lbl').attr('x', xs + 4).attr('y', m.t - 5).text('DOGE');
+  }
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yTop).ticks(4).tickFormat(d3.format('~s')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yBot).ticks(4).tickFormat(d3.format('~s')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove());
+  svg.append('text').attr('class', 'fw-lbl').attr('x', m.l).attr('y', m.t + 10).attr('dx', 4).text('Employees');
+  svg.append('text').attr('class', 'fw-lbl').attr('x', m.l).attr('y', top2 - 6).attr('dx', 4).text('Departures that month');
+  const fmtM = (mo) => d3.utcFormat("%b '%y")(window.FW_toDate(mo));
+  const every = W < 520 ? 6 : 3;
+  svg.append('g').attr('transform', `translate(0,${top2 + H2})`)
+    .call(d3.axisBottom(x).tickValues(rows.map((r) => r.month).filter((mo, i) => i % every === 0)).tickFormat(fmtM).tickSizeOuter(0));
+  const withHc = rows.filter((r) => r.headcount !== null);
+  svg.append('path').datum(withHc).attr('fill', 'none').style('stroke', '#C2185B').attr('stroke-width', 2.5)
+    .attr('d', d3.line().x((r) => cx(r.month)).y((r) => yTop(r.headcount)));
+  svg.append('g').selectAll('g').data(stack).join('g').style('fill', (s) => COL[s.key])
+    .selectAll('rect').data((s) => s).join('rect')
+    .attr('x', (p) => x(p.data.month)).attr('width', x.bandwidth())
+    .attr('y', (p) => yBot(p[1])).attr('height', (p) => Math.max(0, yBot(p[0]) - yBot(p[1])));
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(',');
+  const dot = svg.append('circle').attr('r', 4.5).style('fill', '#C2185B').style('stroke', 'var(--color-bg)').attr('stroke-width', 2).style('display', 'none');
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (r) => x(r.month) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', top2 + H2 - m.t)
+    .style('fill', 'transparent')
+    .on('pointermove', (ev, r) => {
+      const scale = el.clientWidth / W;
+      if (r.headcount !== null) dot.style('display', null).attr('cx', cx(r.month)).attr('cy', yTop(r.headcount));
+      tip.replaceChildren();
+      const a = document.createElement('div'); a.textContent = d3.utcFormat('%B %Y')(window.FW_toDate(r.month));
+      const b = document.createElement('b'); b.textContent = (r.headcount === null ? '—' : fmt(r.headcount)) + ' employees';
+      tip.append(a, b);
+      for (const k of KEYS) { const e = document.createElement('div'); e.textContent = LBL[k] + ': ' + fmt(r[k]); tip.append(e); }
+      const h = document.createElement('div'); h.textContent = 'New hires: ' + fmt(r.hires); tip.append(h);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; dot.style('display', 'none'); });
+});
+
+/* ---------- terminations by month ---------- */
+dash.draw('usaid-awards', (el) => {
+  const d = dash.data('usaid_awards_month');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const rows = d.data;
+  const W = Math.max(280, el.clientWidth), H = 260, m = { t: 14, r: 10, b: 26, l: 46 };
+  const KEYS = ['grants', 'contracts'], COL = { grants: '#FF8A00', contracts: '#3A86FF' };
+  const x = d3.scaleBand().domain(rows.map((r) => r.month)).range([m.l, W - m.r]).padding(0.2);
+  const stack = d3.stack().keys(KEYS)(rows);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.grants + r.contracts)]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'Number of USAID grants and contracts DOGE lists as terminated, by month of 2025');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat((mo) => d3.utcFormat(W < 480 ? '%b' : "%b '%y")(window.FW_toDate(mo))).tickSizeOuter(0));
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(','), money = (v) => '$' + d3.format(',.2f')(v / 1e9) + ' billion';
+  svg.append('g').selectAll('g').data(stack).join('g').style('fill', (s) => COL[s.key])
+    .selectAll('rect').data((s) => s.map((p) => Object.assign(p, { key: s.key }))).join('rect')
+    .attr('x', (p) => x(p.data.month)).attr('width', x.bandwidth())
+    .attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])))
+    .on('pointermove', (ev, p) => {
+      const scale = el.clientWidth / W, r = p.data;
+      tip.replaceChildren();
+      const a = document.createElement('div'); a.textContent = d3.utcFormat('%B %Y')(window.FW_toDate(r.month));
+      const b = document.createElement('b'); b.textContent = fmt(r.grants) + ' grants · ' + fmt(r.contracts) + ' contracts';
+      const c = document.createElement('div'); c.textContent = 'Claimed savings: ' + money(r.grant_savings + r.contract_savings);
+      tip.append(a, b, c);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  svg.append('g').selectAll('text').data(rows.filter((r) => r.grants + r.contracts > 0)).join('text').attr('class', 'fw-lbl')
+    .attr('x', (r) => x(r.month) + x.bandwidth() / 2).attr('y', (r) => y(r.grants + r.contracts) - 4).attr('text-anchor', 'middle')
+    .style('pointer-events', 'none').text((r) => fmt(r.grants + r.contracts));
+});
+
+/* ---------- themes ---------- */
+dash.draw('usaid-themes', (el) => {
+  const d = dash.data('usaid_themes');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const rows = d.data;
+  const W = Math.max(280, el.clientWidth), rowH = 28;
+  const svg = d3.select(el).append('svg');
+  const probe = svg.append('g');
+  let labelW = 0;
+  rows.forEach((r) => { const t = probe.append('text').attr('class', 'fw-lbl').text(r.theme); labelW = Math.max(labelW, t.node().getComputedTextLength()); });
+  probe.remove();
+  labelW = Math.min(labelW, W * 0.42);
+  const m = { t: 6, r: 120, b: 6, l: labelW + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Original value of terminated USAID grants by theme, in billions of dollars');
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.value_bn)]).range([m.l, Math.max(m.l + 20, W - m.r)]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.theme)).range([m.t, H - m.b]).padding(0.22);
+  const PAL = ['#C2185B', '#7B2CBF', '#FF8A00', '#00A6A6', '#3A86FF', '#E5175F', '#8AC926', '#FFC300', '#5B1FA6', '#F57C00', '#0096C7', '#9C27B0'];
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(','), bn = d3.format('.2f');
+  const g = svg.append('g').selectAll('g').data(rows).join('g');
+  g.append('text').attr('class', 'fw-lbl').attr('x', m.l - 6).attr('y', (r) => y(r.theme) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.theme);
+  g.append('rect').attr('x', m.l).attr('y', (r) => y(r.theme)).attr('height', y.bandwidth()).attr('rx', 3)
+    .attr('width', (r) => Math.max(1, x(r.value_bn) - m.l)).style('fill', (r, i) => PAL[i % PAL.length])
+    .on('pointermove', (ev, r) => {
+      const scale = el.clientWidth / W;
+      tip.replaceChildren();
+      const a = document.createElement('div'); a.textContent = r.theme;
+      const b = document.createElement('b'); b.textContent = '$' + bn(r.value_bn) + ' billion originally awarded';
+      const c = document.createElement('div'); c.textContent = fmt(r.grants) + ' grants · DOGE-claimed savings $' + bn(r.savings_bn) + ' billion';
+      tip.append(a, b, c);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  g.append('text').attr('class', 'fw-lbl').style('pointer-events', 'none').attr('x', (r) => x(r.value_bn) + 6)
+    .attr('y', (r) => y(r.theme) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .text((r) => '$' + bn(r.value_bn) + 'B · ' + fmt(r.grants) + ' grants');
+});
+
+/* ---------- top grants table ---------- */
+dash.draw('usaid-top', (tb) => {
+  const d = dash.data('usaid_top');
+  tb.replaceChildren();
+  if (d.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 7;
+    td.textContent = d.status === 'error' ? 'This table could not load its data.' : '—';
+    tr.appendChild(td); tb.appendChild(tr); return;
+  }
+  const money = (v) => d3.format(',')(Math.round(v));
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    tr.dataset.key = String(r.rank);
+    const cells = [String(r.rank), r.date, r.recipient, r.description.length > 160 ? r.description.slice(0, 157) + '…' : r.description, money(r.value), money(r.savings)];
+    cells.forEach((t, i) => {
+      const td = document.createElement('td');
+      td.textContent = t;
+      if (i === 3) { td.className = 'fw-wrap'; td.title = r.description; }
+      if (i === 2) td.className = 'fw-wrap';
+      tr.appendChild(td);
+    });
+    const td = document.createElement('td');
+    if (/^https?:\/\//.test(r.link)) {
+      const a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'USAspending';
+      td.appendChild(a);
+    } else td.textContent = '—';
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  }
+});
+
+</script>
+<script>
+/* USAID deep dive, part 2: the hidden contracts, matched; and money after termination. */
+
+dash.calc('usaid_match_kpis', {
+  title: 'Hidden USAID contracts: match results',
+  description: 'How many of DOGE\'s redacted USAID contracts were matched to a contract ID, the claimed savings they cover, and the matched contracts that got new money after DOGE\'s termination date.',
+  inputs: ['usaid_matched', 'usaid_after'],
+  fn: (usaid_matched, usaid_after) => {
+    const matched = usaid_matched.filter((r) => r.contract_id);
+    const savings = (rows) => d3.sum(rows, (r) => +r.doge_claimed_savings || 0);
+    return [{
+      total_n: usaid_matched.length,
+      matched_n: matched.length,
+      strong_n: matched.filter((r) => r.confidence === 'strong').length,
+      savings_matched_bn: Math.round(savings(matched) / 1e7) / 100,
+      savings_total_bn: Math.round(savings(usaid_matched) / 1e7) / 100,
+      psc_n: matched.filter((r) => r.individual_psc).length,
+      after_n: usaid_after.length,
+      after_contracts_n: usaid_after.filter((r) => r.type === 'Contract').length,
+      after_grants_n: usaid_after.filter((r) => r.type === 'Grant').length,
+      after_money_m: Math.round(d3.sum(usaid_after, (r) => +r.new_money || 0) / 1e5) / 10,
+      after_claimed_m: Math.round(savings(usaid_after) / 1e5) / 10,
+      after_no_term_n: usaid_after.filter((r) => !r.termination_recorded).length
+    }];
+  }
+});
+
+dash.calc('usaid_vendors', {
+  title: 'Who the hidden USAID contracts went to',
+  description: 'Matched contracts grouped by vendor, ranked by DOGE-claimed savings; contracts with individuals (personal services contracts, names withheld) grouped together.',
+  inputs: ['usaid_matched'],
+  fn: (usaid_matched) => {
+    const groups = d3.rollups(usaid_matched.filter((r) => r.contract_id),
+      (v) => ({ contracts: v.length, savings_m: Math.round(d3.sum(v, (r) => +r.doge_claimed_savings || 0) / 1e5) / 10 }),
+      (r) => (r.individual_psc ? 'Individuals (personal services contracts)' : r.vendor));
+    return groups.map(([vendor, o]) => Object.assign({ vendor }, o)).sort((a, b) => b.savings_m - a.savings_m).slice(0, 15);
+  }
+});
+
+(function () {
+  const fmt = d3.format(','), one = d3.format(',.1f'), two = d3.format('.2f');
+  const kpi = (name, field, f) => dash.draw(name, (el) => {
+    const k = dash.data('usaid_match_kpis');
+    if (k.status === 'loading') { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton');
+    const row = k.status === 'ok' && k.data && k.data[0];
+    el.textContent = row && row[field] !== undefined ? f(row[field]) : '—';
+  });
+  kpi('m-matched', 'matched_n', fmt);
+  kpi('m-total', 'total_n', fmt);
+  kpi('m-strong', 'strong_n', fmt);
+  kpi('m-savm', 'savings_matched_bn', two);
+  kpi('m-savt', 'savings_total_bn', two);
+  kpi('m-psc', 'psc_n', fmt);
+  kpi('a-n', 'after_n', fmt);
+  kpi('a-money', 'after_money_m', one);
+  kpi('a-claimed', 'after_claimed_m', one);
+  kpi('a-noterm', 'after_no_term_n', fmt);
+  kpi('a-contracts', 'after_contracts_n', fmt);
+  kpi('a-grants', 'after_grants_n', fmt);
+})();
+
+dash.draw('usaid-vendors', (el) => {
+  const d = dash.data('usaid_vendors');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const rows = d.data;
+  const W = Math.max(280, el.clientWidth), rowH = 26;
+  const svg = d3.select(el).append('svg');
+  const probe = svg.append('g');
+  let labelW = 0;
+  rows.forEach((r) => { const t = probe.append('text').attr('class', 'fw-lbl').text(r.vendor); labelW = Math.max(labelW, t.node().getComputedTextLength()); });
+  probe.remove();
+  labelW = Math.min(labelW, W * 0.45);
+  const m = { t: 4, r: 130, b: 4, l: labelW + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Vendors behind the hidden USAID contracts, ranked by DOGE-claimed savings in millions of dollars');
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.savings_m)]).range([m.l, Math.max(m.l + 20, W - m.r)]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.vendor)).range([m.t, H - m.b]).padding(0.22);
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(','), one = d3.format(',.1f');
+  const g = svg.append('g').selectAll('g').data(rows).join('g');
+  g.append('text').attr('class', 'fw-lbl').attr('x', m.l - 6).attr('y', (r) => y(r.vendor) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .text((r) => r.vendor);
+  g.append('rect').attr('x', m.l).attr('y', (r) => y(r.vendor)).attr('height', y.bandwidth()).attr('rx', 3)
+    .attr('width', (r) => Math.max(1, x(r.savings_m) - m.l))
+    .style('fill', (r) => (r.vendor.startsWith('Individuals') ? '#9AA0A6' : '#3A86FF'))
+    .on('pointermove', (ev, r) => {
+      const scale = el.clientWidth / W;
+      tip.replaceChildren();
+      const a = document.createElement('div'); a.textContent = r.vendor;
+      const b = document.createElement('b'); b.textContent = '$' + one(r.savings_m) + ' million claimed savings';
+      const c = document.createElement('div'); c.textContent = fmt(r.contracts) + ' contracts';
+      tip.append(a, b, c);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  g.append('text').attr('class', 'fw-lbl').style('pointer-events', 'none').attr('x', (r) => x(r.savings_m) + 6)
+    .attr('y', (r) => y(r.vendor) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .text((r) => '$' + one(r.savings_m) + 'M · ' + fmt(r.contracts));
+});
+
+dash.draw('usaid-after', (tb) => {
+  const d = dash.data('usaid_after');
+  tb.replaceChildren();
+  if (d.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8;
+    td.textContent = d.status === 'error' ? 'This table could not load its data.' : '—';
+    tr.appendChild(td); tb.appendChild(tr); return;
+  }
+  const fmt = d3.format(',');
+  const rows = d.data.slice().sort((a, b) => b.new_money - a.new_money);
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    tr.dataset.key = r.piid;
+    const prog = r.program.length > 140 ? r.program.slice(0, 137) + '…' : r.program;
+    const cells = [r.piid, r.type, r.vendor, prog, fmt(Math.round(r.doge_claimed_savings)), fmt(Math.round(r.new_money)), r.last_funded, r.termination_recorded ? 'Yes' : 'No'];
+    cells.forEach((t, i) => {
+      const td = document.createElement('td');
+      td.textContent = t;
+      if (i === 2 || i === 3) td.className = 'fw-wrap';
+      if (i === 3) td.title = r.program;
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  }
+});
+
+</script>
+</body>
+</html>

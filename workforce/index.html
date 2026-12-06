@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Federal Workforce Departures · Show the Receipts</title>
+<meta name="description" content="Federal civilian workforce departures, layoffs and buyouts by department, January 2015 to October 2026, with the DOGE period marked.">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="../assets/dash.js"></script>
+<script>
+  dash.sources({
+    departures: { url: '../data/clean/opm_departures_2015_2026.csv', format: 'csv' },
+    headcount: { url: '../data/clean/opm_headcount_2015_2026.csv', format: 'csv' }
+  });
+</script>
+</head>
+<body>
+<div class="str-wrap">
+<header class="str-bar"><a class="str-brand" href="../">Show the Receipts</a><nav><a href="../">Home</a><a href="../workforce/" aria-current="page">Workforce</a><a href="../usaid/">USAID</a><a href="https://github.com/show-the-receipts/federal-cuts">GitHub</a></nav></header>
+<style>
+.fw { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.fw-hero { background: linear-gradient(120deg, #5B1FA6 0%, #C2185B 55%, #F57C00 100%); color: #fff; border-radius: var(--cds-radius); padding: var(--cds-pad-xl); }
+.fw-kicker { margin: 0 0 6px; font-size: var(--cds-font-size-caption); letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+.fw-hero h1 { margin: 0 0 10px; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.7rem, 4.5vw, 2.6rem); line-height: 1.1; }
+.fw-take { margin: 0; font-size: var(--cds-font-size-heading); line-height: 1.45; max-width: 60ch; }
+.fw-take b { font-variant-numeric: tabular-nums; }
+.fw-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); }
+.fw-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-top: 6px solid var(--c, #C2185B); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: 4px; }
+.fw-card h3 { margin: 0; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+.fw-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.7rem, 3.5vw, 2.3rem); line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--c, #C2185B); }
+.fw-sub { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.45; }
+.fw-sub b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.fw-section { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.fw-section h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.fw-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.5; }
+.fw-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; justify-content: space-between; }
+.fw-chart { position: relative; width: 100%; min-height: 300px; }
+.fw-chart svg { display: block; width: 100%; overflow: visible; }
+.fw-chart .tick text, .fw-chart .fw-lbl { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.fw-chart .domain { stroke: var(--cds-chart-axis); }
+.fw-chart .tick line { stroke: var(--cds-chart-grid); }
+.fw-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: 6px 9px; font-size: var(--cds-font-size-caption); line-height: 1.4; white-space: nowrap; z-index: 2; color: var(--color-fg); }
+.fw-tip b { font-variant-numeric: tabular-nums; }
+.fw-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fw-legend li { display: flex; align-items: center; gap: 6px; }
+.fw-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.k-rif { background: #E5175F; } .k-drp { background: #7B2CBF; } .k-early { background: #FF8A00; } .k-retire { background: #FFC300; }
+.k-quit { background: #00A6A6; } .k-ended { background: #3A86FF; } .k-transfer { background: #8AC926; } .k-other { background: #9AA0A6; }
+.k-doge { background: rgba(255,195,0,.35); border: 1px dashed #E0A800; }
+.fw-tablewrap { overflow-x: auto; }
+.fw-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.fw-table th, .fw-table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.fw-table th:first-child, .fw-table td:first-child { text-align: left; }
+.fw-table thead th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); vertical-align: bottom; }
+.fw-table td.fw-tot { font-weight: var(--cds-font-weight-medium); }
+.fw-details { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.55; }
+.fw-details summary { cursor: pointer; color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.fw-details ul { padding-left: 18px; }
+.fw-next { border: 2px dashed #C2185B; }
+.fw-peak { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); background: var(--color-panel); border: 1px solid var(--color-border-line); border-left: 8px solid #FF8A00; border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.fw-peak h3 { margin: 0 0 4px; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+.fw-peak-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.9rem, 4.5vw, 2.8rem); line-height: 1.1; color: #F57C00; margin-bottom: 4px; }
+.fw-peak-mid { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.3rem, 3vw, 1.7rem); line-height: 1.2; color: #7B2CBF; margin-bottom: 4px; }
+.fw-peak-side { border-left: 1px solid var(--color-border-line); padding-left: var(--cds-pad-lg); }
+.fw-peak .fw-sub b { font-variant-numeric: tabular-nums; }
+.fw-collapse > summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: #C2185B; padding: 4px 0; }
+.fw-teaser { background: linear-gradient(120deg, #00A6A6 0%, #3A86FF 50%, #7B2CBF 100%); color: #fff; border-radius: var(--cds-radius); padding: var(--cds-pad-xl); display: flex; flex-direction: column; gap: 8px; }
+.fw-teaser h2 { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(1.4rem, 3.5vw, 2rem); }
+.fw-teaser p { margin: 0; max-width: 64ch; }
+.fw-teaser a { color: #fff; font-weight: 600; }
+</style>
+<div class="fw">
+  <header class="fw-hero" id="top">
+    <p class="fw-kicker">Federal civilian workforce · January 2015 – October 2026</p>
+    <h1>Federal Workforce Departures</h1>
+    <p class="fw-take">The federal civilian workforce <span data-draw="t-verb">—</span> by <b data-draw="t-drop" data-source="kpis" data-field="hc_drop" data-row="0">—</b> people (<b data-draw="t-droppct" data-source="kpis" data-field="hc_drop_pct" data-row="0">—</b>%) between October 2024 and October 2026. It now employs <b data-draw="t-now" data-source="kpis" data-field="hc_oct2026" data-row="0">—</b> people, compared with <b data-draw="t-2015" data-source="kpis" data-field="hc_jan2015" data-row="0">—</b> in January 2015.</p>
+  </header>
+
+  <div class="fw-peak" id="peak-card">
+    <div class="fw-peak-main">
+      <h3>Peak month of departures, past 2 years</h3>
+      <div class="fw-peak-big dash-skeleton" data-draw="p-month"></div>
+      <p class="fw-sub"><b data-draw="p-n">—</b> people left the federal workforce that month, <b data-draw="p-ratio">—</b>× a typical month like it (2015–2024 average: <b data-draw="p-typical">—</b>). <b data-draw="p-drp">—</b> of them were deferred resignations, which took effect at the end of that month.</p>
+    </div>
+    <div class="fw-peak-side">
+      <h3>Busiest three months</h3>
+      <div class="fw-peak-mid dash-skeleton" data-draw="p-3label"></div>
+      <p class="fw-sub"><b data-draw="p-3n">—</b> departures. Window checked: <span data-draw="p-window">—</span>.</p>
+    </div>
+  </div>
+
+  <div class="fw-cards" id="headline">
+    <div class="fw-card" id="card-headcount" style="--c:#C2185B">
+      <h3>Fewer federal employees</h3>
+      <div class="fw-big dash-skeleton" data-draw="k-drop" data-source="kpis" data-field="hc_drop" data-row="0"></div>
+      <p class="fw-sub">October 2024 → October 2026, down <b data-draw="k-droppct" data-source="kpis" data-field="hc_drop_pct" data-row="0">—</b>% (<b data-draw="k-oct24" data-source="kpis" data-field="hc_oct2024" data-row="0">—</b> → <b data-draw="k-oct26" data-source="kpis" data-field="hc_oct2026" data-row="0">—</b>)</p>
+    </div>
+    <div class="fw-card" id="card-departures" style="--c:#F57C00">
+      <h3>Departures since January 2025</h3>
+      <div class="fw-big dash-skeleton" data-draw="k-dep" data-source="kpis" data-field="dep_since2025" data-row="0"></div>
+      <p class="fw-sub">January 2025 – October 2026. A typical 22 months (2015–2024 average for the same months) saw about <b data-draw="k-exp" data-source="kpis" data-field="dep_expected" data-row="0">—</b>.</p>
+    </div>
+    <div class="fw-card" id="card-drp" style="--c:#7B2CBF">
+      <h3>Deferred resignations (buyouts)</h3>
+      <div class="fw-big dash-skeleton" data-draw="k-drp" data-source="kpis" data-field="drp" data-row="0"></div>
+      <p class="fw-sub">Paid to resign through the Deferred Resignation Program. Another <b data-draw="k-early" data-source="kpis" data-field="early" data-row="0">—</b> took early-retirement offers.</p>
+    </div>
+    <div class="fw-card" id="card-rif" style="--c:#E5175F">
+      <h3>Layoffs (reductions in force)</h3>
+      <div class="fw-big dash-skeleton" data-draw="k-rif" data-source="kpis" data-field="rif" data-row="0"></div>
+      <p class="fw-sub">January 2025 – October 2026. From 2015 to 2024, layoffs averaged <b data-draw="k-rifbase" data-source="kpis" data-field="rif_per_year_before" data-row="0">—</b> a year.</p>
+    </div>
+  </div>
+
+  <section class="fw-section" id="headcount">
+    <div class="fw-row">
+      <h2>Federal civilian headcount, month by month</h2>
+      <select class="dash-select" data-draw="hc-select" aria-label="Department" data-source="hc_dept"></select>
+    </div>
+    <ul class="fw-legend"><li><span class="fw-sw k-doge"></span>DOGE (Department of Government Efficiency) active: Jan 20, 2025 – Jul 4, 2026</li></ul>
+    <div class="fw-chart" data-draw="hc-line" data-source="hc_total hc_dept"></div>
+    <p class="fw-note">Agriculture, Interior and Treasury hire seasonal staff every summer and tax season, so the comparisons on this page use October to October.</p>
+  </section>
+
+  <section class="fw-section" id="by-year">
+    <h2>Departures each year, by type</h2>
+    <ul class="fw-legend">
+      <li><span class="fw-sw k-rif"></span>Layoff (reduction in force)</li>
+      <li><span class="fw-sw k-drp"></span>Deferred resignation (buyout)</li>
+      <li><span class="fw-sw k-early"></span>Early-retirement offer</li>
+      <li><span class="fw-sw k-retire"></span>Retirement</li>
+      <li><span class="fw-sw k-quit"></span>Quit</li>
+      <li><span class="fw-sw k-ended"></span>Appointment ended or terminated</li>
+      <li><span class="fw-sw k-transfer"></span>Transfer to another agency</li>
+      <li><span class="fw-sw k-other"></span>Other</li>
+    </ul>
+    <div class="fw-chart" data-draw="year-bars" data-source="dep_year kpis"></div>
+    <p class="fw-note">2026 covers January to October only. The dashed line is the 2015–2024 yearly average.</p>
+  </section>
+
+  <section class="fw-section" id="by-department">
+    <h2>Change in headcount by department, October 2024 → October 2026</h2>
+    <div class="fw-chart" data-draw="dept-bars" data-source="dept_change"></div>
+    <p class="fw-note">"Smaller agencies" combines every agency outside the 24 largest (those covered by the Chief Financial Officers Act). Defense appears under its 2025 name, the Department of War.</p>
+  </section>
+
+  <section class="fw-section" id="dept-table">
+    <h2>Who left since January 2025, by department and type</h2>
+    <details class="fw-collapse"><summary>Show the table</summary>
+    <div class="fw-tablewrap">
+      <table class="fw-table" data-source="dept_table" data-row-key="department">
+        <thead><tr>
+          <th data-field="department">Department</th>
+          <th data-field="total">All departures</th>
+          <th data-field="rif">Layoff</th>
+          <th data-field="drp">Deferred resignation</th>
+          <th data-field="early">Early retirement</th>
+          <th data-field="retire">Retirement</th>
+          <th data-field="quit">Quit</th>
+          <th data-field="ended">Appointment ended</th>
+          <th data-field="transfer">Transfer out</th>
+          <th data-field="other">Other</th>
+        </tr></thead>
+        <tbody data-draw="dept-tbody"></tbody>
+      </table>
+    </div>
+    </details>
+  </section>
+
+  <section class="fw-teaser" id="usaid-teaser">
+    <h2>Deep dive: USAID</h2>
+    <p>The U.S. Agency for International Development went from <b data-draw="t-u25">—</b> employees in January 2025 to <b data-draw="t-u26">—</b> in October 2026. See where its cuts landed, country by country, which companies DOGE's hidden contracts went to, and which "terminated" awards were quietly funded again.</p>
+    <p><a href="../usaid/">Open USAID, by the Numbers →</a></p>
+  </section>
+
+
+  <details class="fw-details" id="about">
+    <summary>About this data: definitions and caveats</summary>
+    <ul>
+      <li><b>Source:</b> Office of Personnel Management (OPM), Federal Workforce Data. Table Builder exports from the Separations dataset (department × month × separation type × Deferred Resignation Program indicator) and the Employment dataset (monthly headcount by department), January 2015 – October 2026, generated December 6, 2026.</li>
+      <li><b>Departures</b> are OPM "separations": everyone who left a department for any reason. A departure counts as a deferred resignation whenever OPM's DRP indicator is "Y", whatever its separation type.</li>
+      <li><b>Headcount falls when departures outpace hiring.</b> This page shows departures only. A hiring freeze shrinks the workforce even in months when departures are normal.</li>
+      <li><b>DOGE</b> existed from January 20, 2025 to July 4, 2026. The administration's executive orders and agency reorganization plans also drove cuts, so not every departure in that period traces to DOGE.</li>
+      <li><b>USAID</b> (U.S. Agency for International Development) is combined with the U.S. International Development Cooperation Agency, which OPM reported it under before July 2020.</li>
+      <li><b>Data quirks to keep in mind:</b> NASA's headcount drops to about 13,900 in January 2026 and climbs back above 18,000 by October 2026, which looks like a change in how it was reported. OPM's average length of service also jumps between February and March 2026. Like OPM's earlier FedScope data, this dataset doesn't cover some federal employers, such as the Postal Service and intelligence agencies.</li>
+    </ul>
+  </details>
+</div>
+
+<footer class="str-foot">Show the Receipts: public records, made readable. Data: OPM Federal Workforce Data, USAspending.gov, the DOGE Wall of Receipts and USAID's March 2025 award list to Congress. Code and cleaned data: <a href="https://github.com/show-the-receipts/federal-cuts">github.com/show-the-receipts/federal-cuts</a>.</footer>
+</div>
+<script>
+
+window.FW_NAMES = {
+  'DEPARTMENT OF AGRICULTURE': 'Agriculture',
+  'DEPARTMENT OF COMMERCE': 'Commerce',
+  'DEPARTMENT OF EDUCATION': 'Education',
+  'DEPARTMENT OF ENERGY': 'Energy',
+  'DEPARTMENT OF HEALTH AND HUMAN SERVICES': 'Health & Human Services',
+  'DEPARTMENT OF HEALTH, EDUCATION, AND WELFARE': 'Smaller agencies',
+  'DEPARTMENT OF HOMELAND SECURITY': 'Homeland Security',
+  'DEPARTMENT OF HOUSING AND URBAN DEVELOPMENT': 'Housing & Urban Development',
+  'DEPARTMENT OF JUSTICE': 'Justice',
+  'DEPARTMENT OF LABOR': 'Labor',
+  'DEPARTMENT OF STATE': 'State',
+  'DEPARTMENT OF THE INTERIOR': 'Interior',
+  'DEPARTMENT OF THE TREASURY': 'Treasury',
+  'DEPARTMENT OF TRANSPORTATION': 'Transportation',
+  'DEPARTMENT OF VETERANS AFFAIRS': 'Veterans Affairs',
+  'DEPARTMENT OF WAR': 'Defense (Dept. of War)',
+  'ENVIRONMENTAL PROTECTION AGENCY': 'Environmental Protection Agency',
+  'GENERAL SERVICES ADMINISTRATION': 'General Services Administration',
+  'NATIONAL AERONAUTICS AND SPACE ADMINISTRATION': 'NASA',
+  'NATIONAL SCIENCE FOUNDATION': 'National Science Foundation',
+  'NON CFO ACT AGENCY': 'Smaller agencies',
+  'NUCLEAR REGULATORY COMMISSION': 'Nuclear Regulatory Commission',
+  'OFFICE OF PERSONNEL MANAGEMENT': 'Office of Personnel Management',
+  'SMALL BUSINESS ADMINISTRATION': 'Small Business Administration',
+  'SOCIAL SECURITY ADMINISTRATION': 'Social Security Administration',
+  'U.S. AGENCY FOR INTERNATIONAL DEVELOPMENT': 'USAID',
+  'U.S. INTERNATIONAL DEVELOPMENT COOPERATION AGENCY': 'USAID'
+};
+window.FW_KINDS = ['rif', 'drp', 'early', 'retire', 'quit', 'ended', 'transfer', 'other'];
+window.FW_KIND_LABEL = { rif: 'Layoff (reduction in force)', drp: 'Deferred resignation', early: 'Early-retirement offer', retire: 'Retirement', quit: 'Quit', ended: 'Appointment ended / terminated', transfer: 'Transfer out', other: 'Other' };
+window.FW_KIND_COLOR = { rif: '#E5175F', drp: '#7B2CBF', early: '#FF8A00', retire: '#FFC300', quit: '#00A6A6', ended: '#3A86FF', transfer: '#8AC926', other: '#9AA0A6' };
+window.FW_sel = '';
+
+dash.calc('dep_kinds', {
+  title: 'Departures with department names and types',
+  description: 'Each OPM departure row with a plain department name and a departure type. Deferred resignation whenever the DRP indicator is Y; otherwise grouped from the separation type.',
+  inputs: ['departures'],
+  fn: (departures) => {
+    const kindOf = (type, drp) => {
+      if (drp === 'Y') return 'drp';
+      if (type.startsWith('REDUCTION IN FORCE')) return 'rif';
+      if (type === 'RETIREMENT - EARLY OUT') return 'early';
+      if (type.startsWith('RETIREMENT')) return 'retire';
+      if (type === 'QUIT') return 'quit';
+      if (type.startsWith('TERMINATION')) return 'ended';
+      if (type.startsWith('TRANSFER OUT')) return 'transfer';
+      return 'other';
+    };
+    return departures.map((r) => {
+      const month = +r.month;
+      return { department: window.FW_NAMES[r.department] || r.department, month, year: Math.floor(month / 100), kind: kindOf(r.separation_type, r.drp), employees: +r.employees };
+    });
+  }
+});
+
+dash.calc('dep_year', {
+  title: 'Departures per year by type',
+  description: 'Departures summed by calendar year and departure type.',
+  inputs: ['dep_kinds'],
+  fn: (dep_kinds) => {
+    const out = [];
+    for (const [year, byKind] of d3.rollup(dep_kinds, (v) => d3.sum(v, (r) => r.employees), (r) => r.year, (r) => r.kind))
+      for (const [kind, employees] of byKind) out.push({ year, kind, employees });
+    return out.sort((a, b) => a.year - b.year);
+  }
+});
+
+dash.calc('hc_total', {
+  title: 'Total headcount by month',
+  description: 'Employees summed across all departments for each monthly snapshot.',
+  inputs: ['headcount'],
+  fn: (headcount) => Array.from(d3.rollup(headcount, (v) => d3.sum(v, (r) => +r.employees), (r) => +r.month), ([month, employees]) => ({ month, employees })).sort((a, b) => a.month - b.month)
+});
+
+dash.calc('hc_dept', {
+  title: 'Headcount by department and month',
+  description: 'Monthly headcount with plain department names; USAID combined with the International Development Cooperation Agency.',
+  inputs: ['headcount'],
+  fn: (headcount) => {
+    const out = [];
+    for (const [department, byMonth] of d3.rollup(headcount, (v) => d3.sum(v, (r) => +r.employees), (r) => window.FW_NAMES[r.department] || r.department, (r) => +r.month))
+      for (const [month, employees] of byMonth) out.push({ department, month, employees });
+    return out.sort((a, b) => a.month - b.month);
+  }
+});
+
+dash.calc('dept_change', {
+  title: 'Headcount change by department, Oct 2024 to Oct 2026',
+  description: 'Each department\'s headcount in October 2024 and October 2026, the change, and the percent change.',
+  inputs: ['hc_dept'],
+  fn: (hc_dept) => {
+    const at = d3.rollup(hc_dept, (v) => v[0].employees, (r) => r.department, (r) => r.month);
+    const out = [];
+    for (const [department, m] of at) {
+      const oct2024 = m.get(202410), oct2026 = m.get(202610);
+      if (oct2024 && oct2026 !== undefined) out.push({ department, oct2024, oct2026, change: oct2026 - oct2024, pct: Math.round((oct2026 - oct2024) / oct2024 * 1000) / 10 });
+    }
+    return out.sort((a, b) => a.pct - b.pct);
+  }
+});
+
+dash.calc('dept_table', {
+  title: 'Departures since January 2025 by department and type',
+  description: 'Departures from January 2025 through October 2026, one row per department, one column per departure type.',
+  inputs: ['dep_kinds'],
+  fn: (dep_kinds) => {
+    const rows = new Map();
+    for (const r of dep_kinds) {
+      if (r.month < 202501) continue;
+      if (!rows.has(r.department)) rows.set(r.department, { department: r.department, total: 0, rif: 0, drp: 0, early: 0, retire: 0, quit: 0, ended: 0, transfer: 0, other: 0 });
+      const row = rows.get(r.department);
+      row[r.kind] += r.employees;
+      row.total += r.employees;
+    }
+    return Array.from(rows.values()).sort((a, b) => b.total - a.total);
+  }
+});
+
+dash.calc('kpis', {
+  title: 'Headline figures',
+  description: 'Headcount change October 2024 to October 2026, departures since January 2025 against the 2015–2024 average for the same months, and buyouts, early retirements and layoffs.',
+  inputs: ['hc_total', 'dep_kinds'],
+  fn: (hc_total, dep_kinds) => {
+    const hc = (m) => (hc_total.find((r) => r.month === m) || {}).employees;
+    const oct2024 = hc(202410), oct2026 = hc(202610);
+    const window_ = dep_kinds.filter((r) => r.month >= 202501 && r.month <= 202610);
+    const before = dep_kinds.filter((r) => r.year >= 2015 && r.year <= 2024);
+    const avgByCalendarMonth = d3.rollup(before, (v) => d3.sum(v, (r) => r.employees) / 10, (r) => r.month % 100);
+    const months = Array.from(new Set(window_.map((r) => r.month)));
+    const sumKind = (rows, k) => d3.sum(rows.filter((r) => r.kind === k), (r) => r.employees);
+    return [{
+      hc_jan2015: hc(201501), hc_oct2024: oct2024, hc_oct2026: oct2026,
+      hc_drop: oct2024 - oct2026,
+      hc_drop_pct: Math.round((oct2024 - oct2026) / oct2024 * 1000) / 10,
+      dep_since2025: d3.sum(window_, (r) => r.employees),
+      dep_expected: Math.round(d3.sum(months, (m) => avgByCalendarMonth.get(m % 100) || 0)),
+      dep_avg_year: Math.round(d3.sum(before, (r) => r.employees) / 10),
+      drp: sumKind(window_, 'drp'), early: sumKind(window_, 'early'), rif: sumKind(window_, 'rif'),
+      rif_per_year_before: Math.round(sumKind(before, 'rif') / 10)
+    }];
+  }
+});
+
+/* ---------- headline numbers ---------- */
+(function () {
+  const fmt = d3.format(',');
+  const pct = d3.format('.1f');
+  const kpi = (name, field, f) => dash.draw(name, (el) => {
+    const k = dash.data('kpis');
+    if (k.status === 'loading') { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton');
+    const row = k.status === 'ok' && k.data && k.data[0];
+    el.textContent = row && row[field] !== undefined ? f(row[field]) : '—';
+  });
+  kpi('t-drop', 'hc_drop', (v) => fmt(Math.abs(v)));
+  kpi('t-droppct', 'hc_drop_pct', (v) => pct(Math.abs(v)));
+  kpi('t-now', 'hc_oct2026', fmt);
+  kpi('t-2015', 'hc_jan2015', fmt);
+  kpi('t-verb', 'hc_drop', (v) => (v >= 0 ? 'shrank' : 'grew'));
+  kpi('k-drop', 'hc_drop', fmt);
+  kpi('k-droppct', 'hc_drop_pct', pct);
+  kpi('k-oct24', 'hc_oct2024', fmt);
+  kpi('k-oct26', 'hc_oct2026', fmt);
+  kpi('k-dep', 'dep_since2025', fmt);
+  kpi('k-exp', 'dep_expected', fmt);
+  kpi('k-drp', 'drp', fmt);
+  kpi('k-early', 'early', fmt);
+  kpi('k-rif', 'rif', fmt);
+  kpi('k-rifbase', 'rif_per_year_before', fmt);
+})();
+
+/* ---------- shared chart helpers ---------- */
+window.FW_toDate = (m) => new Date(Date.UTC(Math.floor(m / 100), (m % 100) - 1, 1));
+window.FW_msg = (el, d) => {
+  el.replaceChildren();
+  const p = document.createElement('p');
+  p.className = 'fw-note';
+  p.textContent = d.status === 'error' ? 'This chart could not load its data.' : '—';
+  el.appendChild(p);
+};
+window.FW_tip = (el) => {
+  const t = document.createElement('div');
+  t.className = 'fw-tip';
+  t.hidden = true;
+  el.appendChild(t);
+  return t;
+};
+window.FW_placeTip = (el, tip, x, y) => {
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight, W = el.clientWidth;
+  let left = x + 12;
+  if (left + w > W) left = Math.max(0, x - w - 12);
+  tip.style.left = left + 'px';
+  tip.style.top = Math.max(0, y - h - 8) + 'px';
+};
+
+/* ---------- department dropdown ---------- */
+dash.draw('hc-select', (sel) => {
+  const d = dash.data('hc_dept');
+  const depts = d.status === 'ok' ? Array.from(new Set(d.data.map((r) => r.department))).sort() : [];
+  sel.replaceChildren(new Option('All departments', ''), ...depts.map((x) => new Option(x, x)));
+  sel.value = depts.includes(window.FW_sel) ? window.FW_sel : '';
+  sel.onchange = () => { window.FW_sel = sel.value; dash.draw('hc-line'); };
+});
+
+/* ---------- headcount line ---------- */
+dash.draw('hc-line', (el) => {
+  const sel = window.FW_sel;
+  const src = sel ? dash.data('hc_dept') : dash.data('hc_total');
+  if (src.status !== 'ok') { window.FW_msg(el, src); return; }
+  const rows = (sel ? src.data.filter((r) => r.department === sel) : src.data)
+    .map((r) => ({ month: r.month, date: window.FW_toDate(r.month), v: r.employees }))
+    .sort((a, b) => a.month - b.month);
+  el.replaceChildren();
+  if (!rows.length) return;
+  const W = Math.max(280, el.clientWidth), H = 300, m = { t: 22, r: 14, b: 26, l: 52 };
+  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.date)).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain(d3.extent(rows, (r) => r.v)).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', `Monthly federal civilian headcount${sel ? ' for ' + sel : ''}, January 2015 to October 2026, with the DOGE period shaded`);
+  const ds = new Date(Date.UTC(2025, 0, 20)), de = new Date(Date.UTC(2026, 6, 4));
+  svg.append('rect').attr('x', x(ds)).attr('y', m.t).attr('width', Math.max(0, x(de) - x(ds))).attr('height', H - m.b - m.t)
+    .style('fill', 'rgba(255,195,0,.25)');
+  svg.append('text').attr('class', 'fw-lbl').attr('x', x(ds) + 4).attr('y', m.t - 6).text('DOGE');
+  svg.append('g').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSize(-(W - m.l - m.r)))
+    .call((g) => g.select('.domain').remove());
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).ticks(W < 500 ? 4 : 8).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
+  svg.append('path').datum(rows).attr('fill', 'none').style('stroke', '#C2185B').attr('stroke-width', 2.5)
+    .attr('d', d3.line().x((r) => x(r.date)).y((r) => y(r.v)));
+  const dot = svg.append('circle').attr('r', 5).style('fill', '#C2185B').style('stroke', 'var(--color-bg)').attr('stroke-width', 2).style('display', 'none');
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(','), mf = d3.utcFormat('%b %Y');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev);
+      const scale = el.clientWidth / W;
+      const t = x.invert(px);
+      const i = Math.min(rows.length - 1, Math.max(0, d3.bisector((r) => r.date).center(rows, t)));
+      const r = rows[i];
+      dot.style('display', null).attr('cx', x(r.date)).attr('cy', y(r.v));
+      tip.replaceChildren();
+      const a = document.createElement('div'); a.textContent = mf(r.date) + (sel ? ' · ' + sel : '');
+      const b = document.createElement('b'); b.textContent = fmt(r.v) + ' employees';
+      tip.append(a, b);
+      window.FW_placeTip(el, tip, x(r.date) * scale, y(r.v) * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; dot.style('display', 'none'); });
+});
+
+/* ---------- departures per year, stacked ---------- */
+dash.draw('year-bars', (el) => {
+  const d = dash.data('dep_year'), k = dash.data('kpis');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const KINDS = window.FW_KINDS;
+  const byYear = d3.rollup(d.data, (v) => Object.fromEntries(v.map((r) => [r.kind, r.employees])), (r) => r.year);
+  const rows = Array.from(byYear, ([year, o]) => { const row = { year }; KINDS.forEach((kk) => { row[kk] = o[kk] || 0; }); return row; }).sort((a, b) => a.year - b.year);
+  const series = d3.stack().keys(KINDS)(rows);
+  const W = Math.max(280, el.clientWidth), H = 320, m = { t: 14, r: 10, b: 26, l: 46 };
+  const x = d3.scaleBand().domain(rows.map((r) => r.year)).range([m.l, W - m.r]).padding(0.22);
+  const y = d3.scaleLinear().domain([0, d3.max(series[series.length - 1], (s) => s[1])]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'Stacked bars of federal departures each year from 2015 to 2026, by departure type');
+  svg.append('g').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSize(-(W - m.l - m.r)))
+    .call((g) => g.select('.domain').remove());
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickFormat((yr) => (yr === 2026 ? '2026*' : (W < 520 ? "'" + String(yr).slice(2) : yr))).tickSizeOuter(0));
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(',');
+  svg.append('g').selectAll('g').data(series).join('g').style('fill', (s) => window.FW_KIND_COLOR[s.key])
+    .selectAll('rect').data((s) => s.map((p) => Object.assign(p, { key: s.key }))).join('rect')
+    .attr('x', (p) => x(p.data.year)).attr('width', x.bandwidth())
+    .attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])))
+    .on('pointermove', (ev, p) => {
+      const scale = el.clientWidth / W;
+      tip.replaceChildren();
+      const a = document.createElement('div'); a.textContent = p.data.year + (p.data.year === 2026 ? ' (Jan–Oct)' : '') + ' · ' + window.FW_KIND_LABEL[p.key];
+      const b = document.createElement('b'); b.textContent = fmt(p.data[p.key]) + ' departures';
+      const c = document.createElement('div'); c.textContent = 'All types: ' + fmt(KINDS.reduce((s, kk) => s + p.data[kk], 0));
+      tip.append(a, b, c);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  const avg = k.status === 'ok' && k.data && k.data[0] ? k.data[0].dep_avg_year : null;
+  if (avg) {
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(avg)).attr('y2', y(avg))
+      .style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).attr('stroke-dasharray', '5 4').style('pointer-events', 'none');
+    svg.append('text').attr('class', 'fw-lbl').attr('x', m.l + 4).attr('y', y(avg) - 5).style('pointer-events', 'none')
+      .text('2015–2024 average: ' + fmt(avg) + ' a year');
+  }
+});
+
+/* ---------- department % change bars ---------- */
+dash.draw('dept-bars', (el) => {
+  const d = dash.data('dept_change');
+  if (d.status !== 'ok') { window.FW_msg(el, d); return; }
+  el.replaceChildren();
+  const rows = d.data;
+  const W = Math.max(280, el.clientWidth), rowH = 24;
+  const svg = d3.select(el).append('svg');
+  const probe = svg.append('g');
+  let labelW = 0;
+  rows.forEach((r) => { const t = probe.append('text').attr('class', 'fw-lbl').text(r.department); labelW = Math.max(labelW, t.node().getComputedTextLength()); });
+  probe.remove();
+  labelW = Math.min(labelW, W * 0.45);
+  const m = { t: 8, r: 52, b: 24, l: labelW + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Horizontal bars of each department\'s percent change in headcount from October 2024 to October 2026');
+  const lo = Math.min(0, d3.min(rows, (r) => r.pct)), hi = Math.max(0, d3.max(rows, (r) => r.pct));
+  const x = d3.scaleLinear().domain([lo, hi + Math.max(2, (hi - lo) * 0.04)]).range([m.l + 50, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.department)).range([m.t, H - m.b]).padding(0.25);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 500 ? 4 : 6).tickFormat((v) => v + '%').tickSizeOuter(0));
+  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)');
+  const tip = window.FW_tip(el);
+  const fmt = d3.format(','), sfmt = d3.format('+,');
+  const g = svg.append('g').selectAll('g').data(rows).join('g');
+  g.append('text').attr('class', 'fw-lbl').attr('x', m.l - 4).attr('y', (r) => y(r.department) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .text((r) => r.department);
+  g.append('rect').attr('x', (r) => x(Math.min(0, r.pct))).attr('width', (r) => Math.abs(x(r.pct) - x(0)))
+    .attr('y', (r) => y(r.department)).attr('height', y.bandwidth()).attr('rx', 3)
+    .style('fill', (r) => (r.pct < 0 ? '#E5175F' : '#00A6A6'))
+    .on('pointermove', (ev, r) => {
+      const scale = el.clientWidth / W;
+      tip.replaceChildren();
+      const a = document.createElement('div'); a.textContent = r.department;
+      const b = document.createElement('b'); b.textContent = fmt(r.oct2024) + ' → ' + fmt(r.oct2026);
+      const c = document.createElement('div'); c.textContent = sfmt(r.change) + ' employees (' + (r.pct > 0 ? '+' : '') + r.pct + '%)';
+      tip.append(a, b, c);
+      const [px, py] = d3.pointer(ev, svg.node());
+      window.FW_placeTip(el, tip, px * scale, py * scale);
+    })
+    .on('pointerleave', () => { tip.hidden = true; });
+  g.append('text').attr('class', 'fw-lbl').style('pointer-events', 'none')
+    .attr('x', (r) => (r.pct < 0 ? x(r.pct) - 4 : x(r.pct) + 4)).attr('text-anchor', (r) => (r.pct < 0 ? 'end' : 'start'))
+    .attr('y', (r) => y(r.department) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .text((r) => (r.pct > 0 ? '+' : '') + r.pct + '%');
+});
+
+/* ---------- table ---------- */
+dash.draw('dept-tbody', (tb) => {
+  const d = dash.data('dept_table');
+  tb.replaceChildren();
+  if (d.status !== 'ok') {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10;
+    td.textContent = d.status === 'error' ? 'This table could not load its data.' : '—';
+    tr.appendChild(td); tb.appendChild(tr); return;
+  }
+  const fmt = d3.format(',');
+  const cols = ['department', 'total', 'rif', 'drp', 'early', 'retire', 'quit', 'ended', 'transfer', 'other'];
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    for (const c of cols) {
+      const td = document.createElement('td');
+      td.textContent = c === 'department' ? r[c] : fmt(r[c]);
+      if (c === 'total') td.className = 'fw-tot';
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+});
+
+</script>
+<script>
+/* Peak period of departures over the most recent 24 months of data. */
+dash.calc('dep_peak', {
+  title: 'Peak month of departures, last 24 months',
+  description: 'The month with the most departures in the latest 24 months of OPM data, compared with the 2015–2024 average for the same calendar month, plus the busiest three months in a row.',
+  inputs: ['dep_kinds'],
+  fn: (dep_kinds) => {
+    const byMonth = d3.rollup(dep_kinds, (v) => d3.sum(v, (r) => r.employees), (r) => r.month);
+    const months = Array.from(byMonth.keys()).sort((a, b) => a - b);
+    const recent = months.slice(-24);
+    const label = (m) => d3.utcFormat('%B %Y')(new Date(Date.UTC(Math.floor(m / 100), (m % 100) - 1, 1)));
+    const peak = recent.reduce((a, b) => (byMonth.get(b) > byMonth.get(a) ? b : a));
+    const typical = d3.mean(months.filter((m) => m >= 201501 && m <= 202412 && m % 100 === peak % 100), (m) => byMonth.get(m));
+    let best = null;
+    for (let i = 2; i < recent.length; i++) {
+      const n = byMonth.get(recent[i - 2]) + byMonth.get(recent[i - 1]) + byMonth.get(recent[i]);
+      if (!best || n > best.n) best = { start: recent[i - 2], end: recent[i], n };
+    }
+    const shortM = (m) => d3.utcFormat('%B')(new Date(Date.UTC(Math.floor(m / 100), (m % 100) - 1, 1)));
+    return [{
+      window_label: label(recent[0]) + ' – ' + label(recent[recent.length - 1]),
+      peak_label: label(peak),
+      peak_n: byMonth.get(peak),
+      typical_n: Math.round(typical),
+      peak_ratio: Math.round(byMonth.get(peak) / typical * 10) / 10,
+      peak_drp: d3.sum(dep_kinds.filter((r) => r.month === peak && r.kind === 'drp'), (r) => r.employees),
+      peak3_label: shortM(best.start) + ' – ' + label(best.end),
+      peak3_n: best.n
+    }];
+  }
+});
+
+(function () {
+  const fmt = d3.format(','), one = d3.format('.1f');
+  const kpi = (name, field, f) => dash.draw(name, (el) => {
+    const k = dash.data('dep_peak');
+    if (k.status === 'loading') { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton');
+    const row = k.status === 'ok' && k.data && k.data[0];
+    el.textContent = row && row[field] !== undefined ? f(row[field]) : '—';
+  });
+  kpi('p-month', 'peak_label', String);
+  kpi('p-n', 'peak_n', fmt);
+  kpi('p-ratio', 'peak_ratio', one);
+  kpi('p-typical', 'typical_n', fmt);
+  kpi('p-drp', 'peak_drp', fmt);
+  kpi('p-3label', 'peak3_label', String);
+  kpi('p-3n', 'peak3_n', fmt);
+  kpi('p-window', 'window_label', String);
+})();
+
+(function () {
+  const fmt = d3.format(',');
+  const staff = (name, m) => dash.draw(name, (el) => {
+    const d = dash.data('hc_dept');
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const r = d.data.find((x) => x.department === 'USAID' && x.month === m);
+    el.textContent = r ? fmt(r.employees) : '—';
+  });
+  staff('t-u25', 202501);
+  staff('t-u26', 202610);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "federal-cuts",
+  "private": true,
+  "description": "Build helpers for the Federal Cuts dashboards",
+  "dependencies": { "topojson-client": "^3.1.0", "world-atlas": "^2.0.2" }
+}
