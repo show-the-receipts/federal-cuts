@@ -81,6 +81,10 @@ In the repository's Settings → Pages, set the source to "Deploy from a branch,
 
 The March 2025 list of active and terminated USAID awards was sent to Congress and published by Politico. The PDF is in `data/raw/usaid_list/`. 6,237 rows were extracted from it; the list's own summary counts 6,239, so 2 terminated awards are missing.
 
+## Support this work
+
+Show the Receipts is free and independent. If it helped you, you can leave a tip of any amount on Venmo: [venmo.com/u/isabel_almeida](https://venmo.com/u/isabel_almeida). Tips are personal gifts, not tax-deductible donations.
+
 ## License
 
 Code: MIT (see `LICENSE`). Cleaned data: public domain, derived from U.S. government sources.
