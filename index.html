@@ -51,11 +51,15 @@
 .lp-btn:hover { filter: brightness(1.08); text-decoration: underline; }
 .lp-btn:focus-visible { outline: 3px solid #1d1b22; outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.lp-card.lp-soon { opacity: 1; background: transparent; border: 2px dashed #c9c1cf; }
+.lp-card.lp-soon .lp-band { opacity: .55; }
+.lp-badge { align-self: flex-start; display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; border: 2px solid #B0124B; color: #8E0E3C; font-weight: 600; margin-top: 6px; }
 </style>
 </head>
 <body>
 <div class="str-wrap">
-<header class="str-bar"><a class="str-brand" href="./">Show the Receipts</a><nav><a href="./" aria-current="page">Home</a><a href="workforce/">Workforce</a><a href="usaid/">USAID</a><a href="https://show-the-receipts.github.io/money-in-politics/">Money in Politics</a><a href="https://show-the-receipts.github.io/white-house-spending/">Ballroom</a><a href="https://github.com/show-the-receipts/federal-cuts">GitHub</a></nav></header>
+<header class="str-bar"><a class="str-brand" href="./">Show the Receipts</a><nav><a href="./" aria-current="page">Home</a><a href="workforce/">Workforce</a><a href="usaid/">USAID</a><a href="https://show-the-receipts.github.io/money-in-politics/">Money in Politics</a><a href="https://github.com/show-the-receipts/federal-cuts">GitHub</a></nav></header>
 
 <section class="lp-hero" id="top">
   <p class="lp-kicker">Federal Cuts · 2015–2026</p>
@@ -94,14 +98,13 @@
       <p class="lp-meta">House Clerk disclosures · 2020 to today</p><a class="lp-btn" href="https://show-the-receipts.github.io/money-in-politics/" style="background: #0B6E4F">Open the dashboard<span class="sr-only">: Money in Politics</span><span aria-hidden="true">&nbsp;→</span></a>
     </div>
   </article>
-  <article class="lp-card" id="card-ballroom">
+  <article class="lp-card lp-soon" id="card-ballroom">
     <div class="lp-band" style="background: linear-gradient(90deg, #F2B705, #E5175F, #7B2CBF)"></div>
     <div class="lp-body">
       <h2>The Ballroom Receipts</h2>
-      <p>Congress said no to $1 billion for ballroom security. Nine days later, the money moved anyway.</p>
-      
-      <ul><li>Where $396.55 million in security money went</li><li>The builder's $2.14 billion in other federal contracts</li><li>A timeline from the proposal to today</li></ul>
-      <p class="lp-meta">USAspending and OMB apportionments · through Dec 2026</p><a class="lp-btn" href="https://show-the-receipts.github.io/white-house-spending/" style="background: #B0124B">Open the dashboard<span class="sr-only">: The Ballroom Receipts</span><span aria-hidden="true">&nbsp;→</span></a>
+      <p>White House spending on the East Wing ballroom, traced through public spending records.</p>
+      <p class="lp-meta">USAspending and OMB (Office of Management and Budget) apportionments</p>
+      <span class="lp-badge">Coming soon</span>
     </div>
   </article>
 </div>
