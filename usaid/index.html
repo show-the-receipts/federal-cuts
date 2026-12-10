@@ -80,9 +80,12 @@
 .fw-timeline b { display: block; color: #3A86FF; }
 .ud-about { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.55; }
 .ud-about summary { cursor: pointer; color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.ud-hero { position: relative; overflow: hidden; }
+.ud-hero > :not(.str-hero-art) { position: relative; z-index: 1; }
 </style>
 <div class="ud">
   <header class="ud-hero" id="top">
+    <svg class="str-hero-art" viewBox="0 0 250 250" aria-hidden="true" focusable="false" fill="none" stroke="#fff" stroke-width="2.2" stroke-opacity=".34"><circle cx="125" cy="125" r="105"/><ellipse cx="125" cy="125" rx="45" ry="105"/><ellipse cx="125" cy="125" rx="82" ry="105"/><path d="M125 20v210M20 125h210M37 72h176M37 178h176"/><circle cx="160" cy="92" r="6" fill="#fff" fill-opacity=".55" stroke="none"/><circle cx="104" cy="150" r="6" fill="#fff" fill-opacity=".55" stroke="none"/><circle cx="178" cy="160" r="6" fill="#fff" fill-opacity=".55" stroke="none"/></svg>
     <p class="ud-kicker">Deep dive · U.S. Agency for International Development</p>
     <h1>USAID, by the Numbers</h1>
     <p class="ud-take">USAID's own March 2025 list to Congress marked <b data-draw="h-term" data-source="ud_headline" data-field="terminated_n" data-row="0">—</b> of its <b data-draw="h-awards" data-source="ud_headline" data-field="awards_n" data-row="0">—</b> awards as terminated (<b data-draw="h-pct" data-source="ud_headline" data-field="pct_terminated" data-row="0">—</b>%), cancelling $<b data-draw="h-cut" data-source="ud_headline" data-field="cut_bn" data-row="0">—</b> billion that had not yet been committed. The cuts reached programs in <b data-draw="h-countries" data-source="ud_headline" data-field="countries_n" data-row="0">—</b> countries.</p>
